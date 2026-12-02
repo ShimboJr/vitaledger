@@ -15,6 +15,7 @@
     "format:check": "prettier --check .",
     "chain:node": "pnpm --filter @vitaledger/contracts node",
     "chain:deploy": "pnpm --filter @vitaledger/contracts deploy:local",
+    "chain:deploy:sepolia": "pnpm --filter @vitaledger/contracts deploy:sepolia",
     "db:migrate": "pnpm --filter @vitaledger/api db:migrate",
     "db:seed": "pnpm --filter @vitaledger/api db:seed",
     "demo:tamper": "pnpm --filter @vitaledger/api demo:tamper",

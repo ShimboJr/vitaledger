@@ -6,6 +6,7 @@
     "build": "hardhat compile",
     "node": "hardhat node",
     "deploy:local": "hardhat run scripts/deploy.ts --network localhost",
+    "deploy:sepolia": "hardhat run scripts/deploy.ts --network sepolia",
     "deploy:hardhat": "hardhat run scripts/deploy.ts --network hardhat",
     "test": "hardhat test",
     "test:gas": "REPORT_GAS=true hardhat test",

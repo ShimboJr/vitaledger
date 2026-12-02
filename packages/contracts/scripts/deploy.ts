@@ -15,6 +15,7 @@ interface NetworkDeployment {
   chainId: number;
   networkName: string;
   deployedAt: string;
+  deployedBlock?: number;
   deployer: string;
   contracts: ContractAddresses;
 }
@@ -23,7 +24,9 @@ async function main(): Promise<void> {
   const signers = await ethers.getSigners();
   const deployer = signers[0];
   if (!deployer) {
-    throw new Error('No deployer signer available');
+    throw new Error(
+      'No deployer signer available. Set DEPLOYER_PRIVATE_KEY in packages/contracts/.env for testnet deployments.',
+    );
   }
 
   const relayerAddress = process.env.RELAYER_ADDRESS || signers[1]?.address || deployer.address;
@@ -34,9 +37,18 @@ async function main(): Promise<void> {
 
   const net = await ethers.provider.getNetwork();
   const chainId = Number(net.chainId);
+  const startBlock = await ethers.provider.getBlockNumber();
+  const startBalance = await ethers.provider.getBalance(deployer.address);
+
+  if (chainId !== 31337 && startBalance === 0n) {
+    throw new Error(
+      `Deployer wallet ${deployer.address} has 0 ETH on ${network.name} (chainId=${String(chainId)}). Fund it with testnet ETH from a faucet before deploying.`,
+    );
+  }
 
   console.log(`Deploying VitaLedger contracts to ${network.name} (chainId=${String(chainId)})...`);
-  console.log(`Deployer:  ${deployer.address}`);
+  console.log(`Start blk: ${String(startBlock)}`);
+  console.log(`Deployer:  ${deployer.address} (balance: ${ethers.formatEther(startBalance)} ETH)`);
   console.log(`Relayer:   ${relayerAddress}`);
   console.log(`Registrar: ${registrarAddress}`);
   console.log(`Auditor:   ${auditorAddress}`);
@@ -133,6 +145,7 @@ async function main(): Promise<void> {
     chainId,
     networkName: network.name,
     deployedAt: new Date().toISOString(),
+    deployedBlock: startBlock,
     deployer: deployer.address,
     contracts: {
       IdentityRegistry: identityRegistryAddress,
@@ -184,6 +197,7 @@ export interface NetworkDeployment {
   chainId: number;
   networkName: string;
   deployedAt: string;
+  deployedBlock?: number;
   deployer: string;
   contracts: ContractAddresses;
 }
@@ -199,7 +213,10 @@ export function getDeployment(chainId: number | string): NetworkDeployment | und
 `;
   fs.writeFileSync(path.join(sharedContractsDir, 'index.ts'), indexTs);
 
-  console.log(`Updated contract addresses and ABIs in ${sharedContractsDir}`);
+  const endBalance = await ethers.provider.getBalance(deployer.address);
+  console.log(
+    `Updated contract addresses and ABIs in ${sharedContractsDir} (remaining balance: ${ethers.formatEther(endBalance)} ETH, spent: ${ethers.formatEther(startBalance - endBalance)} ETH)`,
+  );
 }
 
 main().catch((error: unknown) => {

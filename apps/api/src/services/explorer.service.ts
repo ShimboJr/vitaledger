@@ -97,13 +97,25 @@ export async function getRecentDecodedEvents(fromBlockParam?: number, limit = 50
   if (!addresses) return { events: [], latestBlock: 0 };
 
   const latestBlock = await provider.getBlockNumber();
-  const fromBlock = fromBlockParam ?? Math.max(0, latestBlock - 500);
+  const defaultLookback = env.CHAIN_ID === 31337 ? 500 : 100;
+  let fromBlock = fromBlockParam ?? Math.max(0, latestBlock - defaultLookback);
   const addressList = Object.values(addresses);
-  const rawLogs = await provider.getLogs({
-    address: addressList,
-    fromBlock,
-    toBlock: latestBlock,
-  });
+  let rawLogs: ethers.Log[];
+  try {
+    rawLogs = await provider.getLogs({
+      address: addressList,
+      fromBlock,
+      toBlock: latestBlock,
+    });
+  } catch {
+    // Public free-tier RPCs (e.g. Alchemy Free) cap eth_getLogs to 10 blocks inclusive
+    fromBlock = Math.max(0, latestBlock - 9);
+    rawLogs = await provider.getLogs({
+      address: addressList,
+      fromBlock,
+      toBlock: latestBlock,
+    });
+  }
 
   const interfaces = createInterfaces();
   const events = rawLogs
@@ -196,7 +208,7 @@ export async function lookupIdentityOnChain(identityId: string) {
         identityId,
       )) as string;
       const latestBlock = await chainService.getProvider().getBlockNumber();
-      const fromBlock = Math.max(0, latestBlock - 5000);
+      const fromBlock = Math.max(0, latestBlock - (env.CHAIN_ID === 31337 ? 5000 : 100));
       const interfaces = createInterfaces();
 
       const eventNames = [
@@ -218,7 +230,20 @@ export async function lookupIdentityOnChain(identityId: string) {
       for (const evName of eventNames) {
         const filter = contracts.identityRegistry.filters[evName]?.(identityId);
         if (!filter) continue;
-        const logs = await contracts.identityRegistry.queryFilter(filter, fromBlock, latestBlock);
+        let logs: Array<ethers.EventLog | ethers.Log> = [];
+        try {
+          logs = await contracts.identityRegistry.queryFilter(filter, fromBlock, latestBlock);
+        } catch {
+          try {
+            logs = await contracts.identityRegistry.queryFilter(
+              filter,
+              Math.max(0, latestBlock - 9),
+              latestBlock,
+            );
+          } catch {
+            logs = [];
+          }
+        }
         for (const l of logs) {
           const decoded = decodeLog(l, interfaces);
           collected.push({

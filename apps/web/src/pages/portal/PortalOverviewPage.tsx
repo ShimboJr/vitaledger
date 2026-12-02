@@ -1,4 +1,4 @@
-import { Blocks, ShieldCheck, Wallet } from 'lucide-react';
+import { Blocks, ExternalLink, ShieldCheck, Wallet } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { mapApiError } from '@/api/client';
 import { useExplorerTx, useNotifications, useReadyStatus, useWallets } from '@/api/hooks';
@@ -16,6 +16,7 @@ import {
   Skeleton,
   StatTile,
 } from '@/components/ui';
+import { getWebEnv } from '@/config/env';
 import { useSigner } from '@/lib/signer';
 import { useAuthStore, useMfaModalStore } from '@/stores/auth.store';
 
@@ -110,6 +111,10 @@ export function PortalOverviewPage({ title }: { title: string }) {
 export function ExplorerTxPage() {
   const { txHash } = useParams();
   const { data, isLoading, isError, error, refetch } = useExplorerTx(txHash);
+  const { data: ready } = useReadyStatus();
+  const chainId = ready?.chain.chainId ?? getWebEnv().chainId;
+  const etherscanTxUrl =
+    chainId === 11155111 && data?.hash ? `https://sepolia.etherscan.io/tx/${data.hash}` : null;
 
   if (isLoading) {
     return (
@@ -134,7 +139,20 @@ export function ExplorerTxPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-[22px] font-bold text-text">On-Chain Transaction Details</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-[22px] font-bold text-text">On-Chain Transaction Details</h1>
+        {etherscanTxUrl ? (
+          <a
+            href={etherscanTxUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-control border border-border bg-surface px-3 py-1.5 text-[13px] font-medium text-chain hover:bg-surface-subtle"
+          >
+            <span>View on Sepolia Etherscan</span>
+            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+          </a>
+        ) : null}
+      </div>
       <Card>
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">

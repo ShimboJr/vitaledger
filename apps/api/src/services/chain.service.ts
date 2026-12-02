@@ -195,14 +195,15 @@ class ChainService {
   async ensureGasForManagedWallet(walletAddress: string): Promise<void> {
     const provider = this.getProvider();
     const balance = await provider.getBalance(walletAddress);
-    const minRequired = ethers.parseEther('0.005');
+    const isLocalChain = env.CHAIN_ID === 31337;
+    const minRequired = ethers.parseEther(isLocalChain ? '0.005' : '0.001');
     if (balance >= minRequired) return;
 
     await this.withRelayerLock(async () => {
       const relayer = this.getRelayerWallet();
       const tx = await relayer.sendTransaction({
         to: walletAddress,
-        value: ethers.parseEther('0.02'),
+        value: ethers.parseEther(isLocalChain ? '0.02' : '0.003'),
       });
       await tx.wait();
     });
@@ -478,6 +479,9 @@ class ChainService {
     }
 
     const latestBlock = await this.getProvider().getBlockNumber();
+    const isLocalChain = env.CHAIN_ID === 31337;
+    const publicWindow = 9; // 10 blocks inclusive — compatible with Alchemy Free & Infura eth_getLogs limits
+
     let fromBlock = fromBlockOverride;
     if (fromBlock === undefined) {
       if (this.lastEventPollBlock > 0) {
@@ -486,20 +490,38 @@ class ChainService {
         const stored = await prisma.setting.findUnique({
           where: { key: LAST_RECONCILED_BLOCK_KEY },
         });
-        const lastBlock =
-          stored &&
-          typeof stored.value === 'object' &&
-          stored.value !== null &&
-          'blockNumber' in stored.value
-            ? (stored.value as { blockNumber: number }).blockNumber
-            : -1;
-        fromBlock = Math.max(0, lastBlock + 1);
+        const storedObj =
+          stored && typeof stored.value === 'object' && stored.value !== null
+            ? (stored.value as { blockNumber?: number; chainId?: number })
+            : null;
+        const storedMatchesChain =
+          storedObj &&
+          typeof storedObj.blockNumber === 'number' &&
+          (storedObj.chainId === undefined ? isLocalChain : storedObj.chainId === env.CHAIN_ID);
+
+        if (storedMatchesChain && storedObj.blockNumber !== undefined) {
+          fromBlock = Math.max(0, storedObj.blockNumber + 1);
+        } else if (isLocalChain) {
+          fromBlock = 0;
+        } else {
+          const deployedBlock = getDeployment(env.CHAIN_ID)?.deployedBlock;
+          fromBlock = Math.max(0, deployedBlock ?? latestBlock - publicWindow, latestBlock - publicWindow);
+        }
       }
+    }
+
+    if (!isLocalChain && fromBlockOverride === undefined && latestBlock - fromBlock > 50) {
+      fromBlock = Math.max(0, latestBlock - publicWindow);
     }
 
     if (fromBlock > latestBlock) {
       return { eventsProcessed: 0, toBlock: latestBlock };
     }
+
+    const toBlock =
+      !isLocalChain && fromBlockOverride === undefined
+        ? Math.min(latestBlock, fromBlock + publicWindow)
+        : latestBlock;
 
     let eventsProcessed = 0;
 
@@ -507,7 +529,7 @@ class ChainService {
     const grantedLogs = await contracts.consentManager.queryFilter(
       'ConsentGranted',
       fromBlock,
-      latestBlock,
+      toBlock,
     );
     for (const ev of grantedLogs) {
       if (!('args' in ev)) continue;
@@ -557,7 +579,7 @@ class ChainService {
     const revokedLogs = await contracts.consentManager.queryFilter(
       'ConsentRevoked',
       fromBlock,
-      latestBlock,
+      toBlock,
     );
     for (const ev of revokedLogs) {
       if (!('args' in ev)) continue;
@@ -573,7 +595,7 @@ class ChainService {
     const anchoredLogs = await contracts.recordRegistry.queryFilter(
       'RecordAnchored',
       fromBlock,
-      latestBlock,
+      toBlock,
     );
     for (const ev of anchoredLogs) {
       if (!('args' in ev)) continue;
@@ -601,7 +623,7 @@ class ChainService {
     const walletLinkedLogs = await contracts.identityRegistry.queryFilter(
       'WalletLinked',
       fromBlock,
-      latestBlock,
+      toBlock,
     );
     for (const ev of walletLinkedLogs) {
       if (!('args' in ev)) continue;
@@ -620,7 +642,7 @@ class ChainService {
     const primaryChangedLogs = await contracts.identityRegistry.queryFilter(
       'PrimaryWalletChanged',
       fromBlock,
-      latestBlock,
+      toBlock,
     );
     for (const ev of primaryChangedLogs) {
       if (!('args' in ev)) continue;
@@ -645,7 +667,7 @@ class ChainService {
     const walletUnlinkedLogs = await contracts.identityRegistry.queryFilter(
       'WalletUnlinked',
       fromBlock,
-      latestBlock,
+      toBlock,
     );
     for (const ev of walletUnlinkedLogs) {
       if (!('args' in ev)) continue;
@@ -661,18 +683,18 @@ class ChainService {
       eventsProcessed += 1;
     }
 
-    this.lastEventPollBlock = latestBlock;
+    this.lastEventPollBlock = toBlock;
     await prisma.setting.upsert({
       where: { key: LAST_RECONCILED_BLOCK_KEY },
-      update: { value: { blockNumber: latestBlock } },
+      update: { value: { chainId: env.CHAIN_ID, blockNumber: toBlock } },
       create: {
         key: LAST_RECONCILED_BLOCK_KEY,
-        value: { blockNumber: latestBlock },
+        value: { chainId: env.CHAIN_ID, blockNumber: toBlock },
         description: 'Last block number reconciled by ChainService event listener',
       },
     });
 
-    return { eventsProcessed, toBlock: latestBlock };
+    return { eventsProcessed, toBlock };
   }
 
   private getManagedContractByName(
