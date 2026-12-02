@@ -11,6 +11,7 @@ import type { Regulator, Sex } from '@prisma/client';
 import { ProviderStatus, UserStatus, VerificationTokenType } from '@prisma/client';
 import { ethers } from 'ethers';
 import { env } from '../config/env.js';
+import { logger } from '../config/logger.js';
 import { sendMail } from '../config/mailer.js';
 import { prisma } from '../config/prisma.js';
 import {
@@ -526,15 +527,23 @@ async function verifyMfaCodeForUser(
     return 'TOTP';
   }
   if (user.mfaSecretEnc) {
-    const parsed = JSON.parse(user.mfaSecretEnc) as {
-      wrappedKey: string;
-      iv: string;
-      authTag: string;
-      kekVersion: number;
-    };
-    const secret = decryptSecretString(parsed);
-    if (authenticator.check(clean, secret)) {
-      return 'TOTP';
+    try {
+      const parsed = JSON.parse(user.mfaSecretEnc) as {
+        wrappedKey: string;
+        iv: string;
+        authTag: string;
+        kekVersion: number;
+      };
+      const secret = decryptSecretString(parsed);
+      if (authenticator.check(clean, secret)) {
+        return 'TOTP';
+      }
+    } catch (err: unknown) {
+      // Never block backup-code or email-OTP recovery if TOTP secret cannot be decrypted (e.g. KEK mismatch)
+      logger.warn(
+        { userId: user.id, err: err instanceof Error ? err.message : 'decrypt_failed' },
+        'Failed to decrypt user TOTP secret; falling back to backup codes / email OTP',
+      );
     }
   }
 
