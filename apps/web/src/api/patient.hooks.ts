@@ -24,6 +24,7 @@ export interface PatientProfileData {
     includeChronicConditions: boolean;
     emergencyContact?: { name: string; relationship: string; phone: string } | null;
   } | null;
+  emergencyQrToken?: string | null;
   status: string;
   pii: {
     firstName: string;

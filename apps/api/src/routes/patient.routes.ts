@@ -181,7 +181,9 @@ patientRouter.get(
   async (req: Request, res: Response) => {
     const patient = await prisma.patient.findUnique({ where: { userId: getAuth(req).userId } });
     if (!patient) throw new NotFoundError('Patient profile not found');
-    const profile = await patientService.getPatientProfile(patient.id);
+    const profile = await patientService.getPatientProfile(patient.id, {
+      includeEmergencyQrToken: true,
+    });
     res.status(200).json({ patient: profile });
   },
 );

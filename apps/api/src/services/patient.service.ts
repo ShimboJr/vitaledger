@@ -17,9 +17,12 @@ import {
   createPatientDek,
   decryptPiiBundle,
   decryptRecord,
+  decryptSecretString,
   derivePatientId,
   encryptPiiBundle,
+  encryptSecret,
   sha256Hex,
+  type WrappedKeyPayload,
 } from './crypto.service.js';
 import { dispatchNotification } from './notification.service.js';
 import { provisionManagedWallet } from './wallet.service.js';
@@ -35,6 +38,49 @@ export interface EmergencyProfileConfig {
     relationship: string;
     phone: string;
   } | null;
+}
+
+interface StoredEmergencyProfile extends EmergencyProfileConfig {
+  _qrTokenEnc?: WrappedKeyPayload | null;
+}
+
+function sanitizeEmergencyProfile(raw: unknown): EmergencyProfileConfig | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const src = raw as Partial<StoredEmergencyProfile>;
+  return {
+    enabled: src.enabled ?? false,
+    includeBloodGroup: src.includeBloodGroup ?? true,
+    includeGenotype: src.includeGenotype ?? true,
+    includeAllergies: src.includeAllergies ?? true,
+    includeChronicConditions: src.includeChronicConditions ?? false,
+    emergencyContact: src.emergencyContact ?? null,
+  };
+}
+
+function extractEncryptedEmergencyToken(raw: unknown): WrappedKeyPayload | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const enc = (raw as StoredEmergencyProfile)._qrTokenEnc;
+  if (
+    enc &&
+    typeof enc === 'object' &&
+    typeof enc.wrappedKey === 'string' &&
+    typeof enc.iv === 'string' &&
+    typeof enc.authTag === 'string' &&
+    typeof enc.kekVersion === 'number'
+  ) {
+    return enc;
+  }
+  return null;
+}
+
+function decryptStoredEmergencyToken(raw: unknown): string | null {
+  const enc = extractEncryptedEmergencyToken(raw);
+  if (!enc) return null;
+  try {
+    return decryptSecretString(enc);
+  } catch {
+    return null;
+  }
 }
 
 /** Normalises phone digits and computes a salted lookup hash. */
@@ -182,7 +228,10 @@ export async function registerPatientProfile(params: {
   return { patient, walletAddress };
 }
 
-export async function getPatientProfile(patientId: string) {
+export async function getPatientProfile(
+  patientId: string,
+  options?: { includeEmergencyQrToken?: boolean },
+) {
   const patient = await prisma.patient.findUnique({
     where: { id: patientId },
     include: {
@@ -196,6 +245,12 @@ export async function getPatientProfile(patientId: string) {
   }
 
   const decryptedPii = await decryptPiiBundle(patient);
+  const emergencyProfile = sanitizeEmergencyProfile(patient.emergencyProfile);
+  const emergencyQrToken =
+    options?.includeEmergencyQrToken && emergencyProfile?.enabled && patient.emergencyTokenHash
+      ? decryptStoredEmergencyToken(patient.emergencyProfile)
+      : undefined;
+
   return {
     id: patient.id,
     userId: patient.userId,
@@ -208,7 +263,8 @@ export async function getPatientProfile(patientId: string) {
     genotype: patient.genotype,
     insurance: patient.insurance,
     demographicsVersion: patient.demographicsVersion,
-    emergencyProfile: patient.emergencyProfile,
+    emergencyProfile,
+    ...(options?.includeEmergencyQrToken ? { emergencyQrToken: emergencyQrToken ?? null } : {}),
     status: patient.status,
     pii: decryptedPii,
     shredded: decryptedPii === null,
@@ -596,28 +652,40 @@ export async function updateEmergencyProfile(params: {
 
   let rawToken: string | undefined;
   let tokenHash = patient.emergencyTokenHash;
+  let qrTokenEnc = extractEncryptedEmergencyToken(patient.emergencyProfile);
+
   if (params.config.enabled && (params.rotateToken || !tokenHash)) {
     rawToken = `emg_${crypto.randomBytes(24).toString('base64url')}`;
     tokenHash = sha256Hex(rawToken);
+    qrTokenEnc = encryptSecret(rawToken);
   } else if (!params.config.enabled) {
     tokenHash = null;
+    qrTokenEnc = null;
   }
+
+  const storedProfile: StoredEmergencyProfile = {
+    ...params.config,
+    ...(qrTokenEnc ? { _qrTokenEnc: qrTokenEnc } : {}),
+  };
 
   const updated = await prisma.patient.update({
     where: { id: patient.id },
     data: {
-      emergencyProfile: params.config as unknown as Prisma.InputJsonValue,
+      emergencyProfile: storedProfile as unknown as Prisma.InputJsonValue,
       emergencyTokenHash: tokenHash,
     },
   });
 
+  const activeToken =
+    rawToken ?? (params.config.enabled && tokenHash ? decryptStoredEmergencyToken(updated.emergencyProfile) : null);
+
   return {
-    emergencyProfile: updated.emergencyProfile,
+    emergencyProfile: sanitizeEmergencyProfile(updated.emergencyProfile),
     tokenIssued: Boolean(rawToken),
-    ...(rawToken
+    ...(activeToken
       ? {
-          qrToken: rawToken,
-          qrUrlPath: `/public/emergency/${rawToken}`,
+          qrToken: activeToken,
+          qrUrlPath: `/public/emergency/${activeToken}`,
         }
       : {}),
   };

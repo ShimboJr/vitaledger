@@ -23,29 +23,6 @@ import {
 import { formatLocalDate } from '@/i18n';
 import { toast } from '@/stores/toast.store';
 
-const EMERGENCY_TOKEN_STORAGE_PREFIX = 'vl:emergency-token:';
-
-function readStoredEmergencyToken(patientId: string): string | null {
-  try {
-    return window.localStorage.getItem(`${EMERGENCY_TOKEN_STORAGE_PREFIX}${patientId}`);
-  } catch {
-    return null;
-  }
-}
-
-function writeStoredEmergencyToken(patientId: string, token: string | null): void {
-  try {
-    const key = `${EMERGENCY_TOKEN_STORAGE_PREFIX}${patientId}`;
-    if (token) {
-      window.localStorage.setItem(key, token);
-    } else {
-      window.localStorage.removeItem(key);
-    }
-  } catch {
-    // Ignore storage quota / private mode restrictions
-  }
-}
-
 export function PatientEmergencyCardPage() {
   const qc = useQueryClient();
   const meQuery = usePatientMe();
@@ -77,13 +54,11 @@ export function PatientEmergencyCardPage() {
       setContactPhone(ep.emergencyContact?.phone ?? '');
       if (!ep.enabled) {
         setActiveToken(null);
-        writeStoredEmergencyToken(patient.id, null);
         return;
       }
     }
-    const stored = readStoredEmergencyToken(patient.id);
-    if (stored) {
-      setActiveToken((prev) => prev ?? stored);
+    if (patient.emergencyQrToken !== undefined) {
+      setActiveToken(patient.emergencyQrToken);
     }
   }, [meQuery.data]);
 
@@ -116,18 +91,15 @@ export function PatientEmergencyCardPage() {
       return res.data;
     },
     onSuccess: (data, vars) => {
-      const patientId = meQuery.data?.id;
       void qc.invalidateQueries({ queryKey: ['patient', 'me'] });
       void qc.invalidateQueries({ queryKey: ['patient', 'access-logs'] });
       const issuedToken = data.qrToken ?? data.emergencyToken ?? null;
       if (issuedToken) {
         setActiveToken(issuedToken);
         setEnabled(true);
-        if (patientId) writeStoredEmergencyToken(patientId, issuedToken);
       } else if (vars.forceDisable || !enabled) {
         setActiveToken(null);
         setEnabled(false);
-        if (patientId) writeStoredEmergencyToken(patientId, null);
       }
       toast({
         title: vars.forceDisable
