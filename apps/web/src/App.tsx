@@ -2,6 +2,7 @@ import * as React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Role } from '@vitaledger/shared';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { bootstrapSession } from '@/api/client';
 import { RequireAuth, RequireRole } from '@/components/auth/Guards';
 import { AppShell } from '@/components/layout/AppShell';
 import { PublicLayout } from '@/components/layout/PublicLayout';
@@ -261,11 +262,20 @@ function ThemeWatcher() {
   return null;
 }
 
+function SessionBootstrapper() {
+  React.useEffect(() => {
+    void bootstrapSession();
+  }, []);
+
+  return null;
+}
+
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <ThemeWatcher />
+        <SessionBootstrapper />
         <BrowserRouter>
           <React.Suspense fallback={<PageFallback />}>
             <Routes>

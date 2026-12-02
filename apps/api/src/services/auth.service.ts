@@ -850,7 +850,7 @@ export async function rotateRefreshSession(params: {
     data: { revokedAt: new Date() },
   });
 
-  return issueSessionTokens({
+  const tokens = await issueSessionTokens({
     user: {
       id: session.user.id,
       role: session.user.role,
@@ -862,6 +862,20 @@ export async function rotateRefreshSession(params: {
     mfaVerifiedAt: session.mfaVerifiedAt,
     familyId: session.familyId ?? decoded.fid,
   });
+
+  return {
+    ...tokens,
+    user: {
+      id: session.user.id,
+      email: session.user.email,
+      firstName: session.user.firstName,
+      lastName: session.user.lastName,
+      role: session.user.role,
+      facilityId: session.user.facilityId,
+      mfaEnabled: session.user.mfaEnabled,
+      identityId: tokens.identityId,
+    },
+  };
 }
 
 export async function logoutSession(sessionId: string): Promise<void> {

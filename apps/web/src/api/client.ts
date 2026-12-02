@@ -1,6 +1,6 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { getWebEnv } from '@/config/env';
-import { useAuthStore } from '@/stores/auth.store';
+import { type AuthUser, useAuthStore } from '@/stores/auth.store';
 
 export interface ApiErrorShape {
   status: number;
@@ -69,22 +69,37 @@ apiClient.interceptors.request.use((config) => {
 
 // Single-flight silent refresh queue
 let refreshPromise: Promise<string | null> | null = null;
+let bootstrapStarted = false;
 
-async function performSilentRefresh(): Promise<string | null> {
+async function performSilentRefresh(options?: {
+  markExpiredOnFail?: boolean;
+}): Promise<string | null> {
+  const markExpiredOnFail = options?.markExpiredOnFail ?? true;
   if (!refreshPromise) {
     refreshPromise = axios
-      .post<{ accessToken: string }>(
+      .post<{ accessToken: string; user?: AuthUser }>(
         `${getWebEnv().apiUrl}/auth/refresh`,
         {},
         { withCredentials: true, timeout: 10_000 },
       )
       .then((res) => {
         const nextToken = res.data.accessToken;
-        useAuthStore.getState().updateAccessToken(nextToken);
+        const store = useAuthStore.getState();
+        if (res.data.user) {
+          store.setSession(nextToken, res.data.user);
+        } else {
+          store.updateAccessToken(nextToken);
+          store.markInitialized();
+        }
         return nextToken;
       })
       .catch(() => {
-        useAuthStore.getState().clearSession(true);
+        const store = useAuthStore.getState();
+        if (markExpiredOnFail) {
+          store.clearSession(true);
+        } else {
+          store.markInitialized();
+        }
         return null;
       })
       .finally(() => {
@@ -92,6 +107,23 @@ async function performSilentRefresh(): Promise<string | null> {
       });
   }
   return refreshPromise;
+}
+
+/**
+ * Restores an existing HttpOnly refresh-cookie session once on app startup.
+ * Guarded against React 18 StrictMode double-effects so refresh rotation never fires twice.
+ */
+export function bootstrapSession(): Promise<string | null> {
+  const state = useAuthStore.getState();
+  if (state.accessToken && state.user) {
+    if (!state.initialized) state.markInitialized();
+    return Promise.resolve(state.accessToken);
+  }
+  if (state.initialized || bootstrapStarted) {
+    return refreshPromise ?? Promise.resolve(null);
+  }
+  bootstrapStarted = true;
+  return performSilentRefresh({ markExpiredOnFail: false });
 }
 
 interface RetriableConfig extends InternalAxiosRequestConfig {

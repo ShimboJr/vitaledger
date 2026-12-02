@@ -4,14 +4,28 @@ import { ShieldAlert } from 'lucide-react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { mapApiError } from '@/api/client';
 import { useSendEmailOtpMutation, useVerifyMfaStepUpMutation } from '@/api/hooks';
-import { Button, Dialog, DialogContent, FieldError, Input, Label } from '@/components/ui';
+import { Button, Dialog, DialogContent, FieldError, Input, Label, Skeleton } from '@/components/ui';
 import { useAuthStore, useMfaModalStore } from '@/stores/auth.store';
 import { toast } from '@/stores/toast.store';
 
 export function RequireAuth({ children }: { children: React.ReactNode }) {
   const token = useAuthStore((s) => s.accessToken);
   const user = useAuthStore((s) => s.user);
+  const initialized = useAuthStore((s) => s.initialized);
   const location = useLocation();
+
+  if (!initialized && (!token || !user)) {
+    return (
+      <div
+        className="mx-auto flex min-h-screen max-w-4xl flex-col justify-center gap-4 p-6"
+        role="status"
+        aria-label="Restoring session"
+      >
+        <Skeleton className="h-8 w-56" />
+        <Skeleton className="h-40 w-full" />
+      </div>
+    );
+  }
 
   if (!token || !user) {
     return <Navigate to="/login" state={{ from: location.pathname }} replace />;

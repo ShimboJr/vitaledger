@@ -21,6 +21,7 @@ function setRefreshCookie(res: Response, refreshToken: string, expiresAt: Date):
     httpOnly: true,
     secure: env.cookieSecure,
     sameSite: env.cookieSameSite,
+    partitioned: env.cookieSameSite === 'none',
     path: '/api/v1/auth',
     expires: expiresAt,
   });
@@ -31,6 +32,7 @@ function clearRefreshCookie(res: Response): void {
     httpOnly: true,
     secure: env.cookieSecure,
     sameSite: env.cookieSameSite,
+    partitioned: env.cookieSameSite === 'none',
     path: '/api/v1/auth',
   });
 }
@@ -186,6 +188,7 @@ authRouter.post('/refresh', async (req: Request, res: Response) => {
   res.status(200).json({
     accessToken: rotated.accessToken,
     sessionId: rotated.sessionId,
+    user: rotated.user,
   });
 });
 
