@@ -23,6 +23,29 @@ import {
 import { formatLocalDate } from '@/i18n';
 import { toast } from '@/stores/toast.store';
 
+const EMERGENCY_TOKEN_STORAGE_PREFIX = 'vl:emergency-token:';
+
+function readStoredEmergencyToken(patientId: string): string | null {
+  try {
+    return window.localStorage.getItem(`${EMERGENCY_TOKEN_STORAGE_PREFIX}${patientId}`);
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredEmergencyToken(patientId: string, token: string | null): void {
+  try {
+    const key = `${EMERGENCY_TOKEN_STORAGE_PREFIX}${patientId}`;
+    if (token) {
+      window.localStorage.setItem(key, token);
+    } else {
+      window.localStorage.removeItem(key);
+    }
+  } catch {
+    // Ignore storage quota / private mode restrictions
+  }
+}
+
 export function PatientEmergencyCardPage() {
   const qc = useQueryClient();
   const meQuery = usePatientMe();
@@ -40,25 +63,40 @@ export function PatientEmergencyCardPage() {
   const [revokeConfirmOpen, setRevokeConfirmOpen] = React.useState(false);
 
   React.useEffect(() => {
-    const ep = meQuery.data?.emergencyProfile;
-    if (!ep) return;
-    setEnabled(ep.enabled);
-    setIncludeBloodGroup(ep.includeBloodGroup);
-    setIncludeGenotype(ep.includeGenotype);
-    setIncludeAllergies(ep.includeAllergies);
-    setIncludeChronicConditions(ep.includeChronicConditions);
-    setContactName(ep.emergencyContact?.name ?? '');
-    setContactRel(ep.emergencyContact?.relationship ?? '');
-    setContactPhone(ep.emergencyContact?.phone ?? '');
+    const patient = meQuery.data;
+    if (!patient) return;
+    const ep = patient.emergencyProfile;
+    if (ep) {
+      setEnabled(ep.enabled);
+      setIncludeBloodGroup(ep.includeBloodGroup);
+      setIncludeGenotype(ep.includeGenotype);
+      setIncludeAllergies(ep.includeAllergies);
+      setIncludeChronicConditions(ep.includeChronicConditions);
+      setContactName(ep.emergencyContact?.name ?? '');
+      setContactRel(ep.emergencyContact?.relationship ?? '');
+      setContactPhone(ep.emergencyContact?.phone ?? '');
+      if (!ep.enabled) {
+        setActiveToken(null);
+        writeStoredEmergencyToken(patient.id, null);
+        return;
+      }
+    }
+    const stored = readStoredEmergencyToken(patient.id);
+    if (stored) {
+      setActiveToken((prev) => prev ?? stored);
+    }
   }, [meQuery.data]);
 
   const saveMutation = useMutation({
     mutationFn: async (opts: { rotateToken: boolean; forceDisable?: boolean }) => {
       if (!meQuery.data) throw new Error('Patient profile unavailable');
-      const nextEnabled = opts.forceDisable ? false : enabled;
+      const nextEnabled = opts.forceDisable ? false : opts.rotateToken ? true : enabled;
       const res = await apiClient.put<{
         emergencyProfile: unknown;
-        emergencyToken: string | null;
+        tokenIssued?: boolean;
+        qrToken?: string | null;
+        qrUrlPath?: string | null;
+        emergencyToken?: string | null;
       }>(`/patients/${meQuery.data.id}/emergency-profile`, {
         enabled: nextEnabled,
         includeBloodGroup,
@@ -78,18 +116,24 @@ export function PatientEmergencyCardPage() {
       return res.data;
     },
     onSuccess: (data, vars) => {
+      const patientId = meQuery.data?.id;
       void qc.invalidateQueries({ queryKey: ['patient', 'me'] });
-      if (data.emergencyToken) {
-        setActiveToken(data.emergencyToken);
-      } else if (vars.forceDisable) {
+      void qc.invalidateQueries({ queryKey: ['patient', 'access-logs'] });
+      const issuedToken = data.qrToken ?? data.emergencyToken ?? null;
+      if (issuedToken) {
+        setActiveToken(issuedToken);
+        setEnabled(true);
+        if (patientId) writeStoredEmergencyToken(patientId, issuedToken);
+      } else if (vars.forceDisable || !enabled) {
         setActiveToken(null);
         setEnabled(false);
+        if (patientId) writeStoredEmergencyToken(patientId, null);
       }
       toast({
         title: vars.forceDisable
           ? 'Emergency card disabled & token revoked'
           : vars.rotateToken
-            ? 'Emergency QR token regenerated'
+            ? 'Emergency QR token generated'
             : 'Emergency card settings saved',
         variant: vars.forceDisable ? 'info' : 'success',
       });
