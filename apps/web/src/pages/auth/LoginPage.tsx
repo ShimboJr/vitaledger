@@ -18,7 +18,7 @@ import {
   Input,
   Label,
 } from '@/components/ui';
-import { getDefaultPortalForRole } from '@/config/navigation';
+import { canRoleAccessPath, getDefaultPortalForRole } from '@/config/navigation';
 import { useAuthStore } from '@/stores/auth.store';
 import { toast } from '@/stores/toast.store';
 
@@ -64,7 +64,11 @@ export function LoginPage() {
       if (res.accessToken && res.user) {
         setSession(res.accessToken, res.user);
         toast({ title: 'Welcome back', description: `Signed in as ${res.user.email}`, variant: 'success' });
-        navigate(redirectTo ?? getDefaultPortalForRole(res.user.role), { replace: true });
+        const target =
+          redirectTo && canRoleAccessPath(res.user.role, redirectTo)
+            ? redirectTo
+            : getDefaultPortalForRole(res.user.role);
+        navigate(target, { replace: true });
       }
     } catch (err: unknown) {
       setServerError(mapApiError(err).message);
@@ -79,7 +83,11 @@ export function LoginPage() {
       const res = await mfaMutation.mutateAsync({ mfaChallengeToken: mfaTicket, code: mfaCode.trim() });
       setSession(res.accessToken, res.user);
       toast({ title: 'MFA verified', variant: 'success' });
-      navigate(redirectTo ?? getDefaultPortalForRole(res.user.role), { replace: true });
+      const target =
+        redirectTo && canRoleAccessPath(res.user.role, redirectTo)
+          ? redirectTo
+          : getDefaultPortalForRole(res.user.role);
+      navigate(target, { replace: true });
     } catch (err: unknown) {
       setServerError(mapApiError(err).message);
     }

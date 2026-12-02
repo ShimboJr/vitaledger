@@ -423,7 +423,7 @@ export function AppShell() {
                       onSelect={() => {
                         logout.mutate(undefined, {
                           onSettled: () => {
-                            navigate('/login');
+                            navigate('/login', { replace: true, state: null });
                           },
                         });
                       }}

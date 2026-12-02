@@ -119,3 +119,14 @@ export function getDefaultPortalForRole(role: Role): string {
   return ROLE_NAVIGATION[role][0]?.to ?? '/portal/patient';
 }
 
+const SHARED_AUTH_PREFIXES = ['/mfa-setup', '/portal/wallets', '/portal/explorer/tx/'];
+
+export function canRoleAccessPath(role: Role, path: string): boolean {
+  if (!path.startsWith('/')) return false;
+  if (SHARED_AUTH_PREFIXES.some((prefix) => path === prefix || path.startsWith(prefix))) {
+    return true;
+  }
+  const navItems = ROLE_NAVIGATION[role];
+  return navItems.some((item) => path === item.to || path.startsWith(`${item.to}/`));
+}
+
