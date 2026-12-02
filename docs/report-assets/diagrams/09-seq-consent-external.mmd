@@ -1,0 +1,23 @@
+sequenceDiagram
+  autonumber
+  actor Patient
+  participant Web as Patient Portal
+  participant Ext as External Wallet (MetaMask / Hardhat)
+  participant API as ConsentService
+  participant CM as ConsentManager (EVM)
+  participant DB as Supabase PostgreSQL
+
+  Patient->>Web: Select linked External Wallet in Consent Grant Wizard
+  Web->>API: POST /api/v1/consents/prepare-eip712 { granteeIdentityId, scopeMask, purpose }
+  API->>CM: Fetch nonces(patientIdentityId)
+  API-->>Web: { domain, types: GrantConsent, value { ..., nonce, deadline } }
+  Web->>Ext: eth_signTypedData_v4(domain, types, value)
+  Patient->>Ext: Approve EIP-712 signature (0 gas required)
+  Ext-->>Web: signature (65 bytes)
+  Web->>API: POST /api/v1/consents { ..., signingMode: EXTERNAL, signature, signerAddress, deadline }
+  API->>API: Verify EIP-712 recovery & ACTIVE wallet ownership + anomaly check
+  API->>CM: Relayer submits grantConsentWithSig(..., signerAddress, signature)
+  CM->>CM: Verify isWalletOf(patientIdentityId, signerAddress) & increment nonce
+  CM-->>API: ConsentGranted (txHash)
+  API->>DB: Upsert ConsentCache + AccessLog
+  API-->>Web: 201 Created { consent, txHash }

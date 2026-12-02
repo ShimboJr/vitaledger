@@ -1,0 +1,29 @@
+flowchart LR
+  Patient(["Patient"])
+  Doctor(["Doctor"])
+  Nurse(["Nurse"])
+  FrontDesk(["Front Desk"])
+  Lab(["Lab Scientist"])
+  Pharm(["Pharmacist"])
+  FacAdmin(["Facility Admin"])
+  Auditor(["Auditor"])
+  SuperAdmin(["Super Admin"])
+  Public(["Public Verifier"])
+
+  Patient --> UC1["View Health Timeline & Encrypted Records"]
+  Patient --> UC2["Grant / Revoke On-Chain Consent & Share Links"]
+  Patient --> UC3["Manage Wallets, Emergency Card & FHIR Export"]
+  Patient --> UC4["Request NDPA/GDPR Crypto-Shredding"]
+
+  Doctor --> UC5["Search Patients, Request Consent & Break-Glass"]
+  Doctor --> UC6["Author SOAP Encounters, Rx & Lab Orders"]
+
+  Nurse --> UC7["Triage Vitals, NEWS2 Score & Immunizations"]
+  FrontDesk --> UC8["Register Patients, Queue & Assisted Consent OTP"]
+  Lab --> UC9["Process Lab Worklist, Dual-Verify & Publish Results"]
+  Pharm --> UC10["Interaction Checks, Dispense & Stock Control"]
+
+  FacAdmin --> UC11["Manage Staff, Licences, Erasure & Wallet Recovery"]
+  Auditor --> UC12["Verify Merkle Proofs, Tamper Alerts & Break-Glass Queue"]
+  SuperAdmin --> UC13["Manage Facilities, Feature Flags, Relayer & Chain Explorer"]
+  Public --> UC14["Verify Record Hash / Certificate / Emergency QR (Zero PHI)"]

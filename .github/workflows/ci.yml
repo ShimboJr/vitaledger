@@ -1,0 +1,134 @@
+name: VitaLedger CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+concurrency:
+  group: vitaledger-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-build-unit:
+    name: Lint, Build, Contracts & Frontend Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build all workspaces
+        run: pnpm build
+
+      - name: Run ESLint across monorepo
+        run: pnpm lint
+
+      - name: Run @vitaledger/shared tests
+        run: pnpm --filter @vitaledger/shared test
+
+      - name: Run @vitaledger/contracts Hardhat tests
+        run: pnpm --filter @vitaledger/contracts test
+
+      - name: Run @vitaledger/web Vitest suite (including feature flag gate tests)
+        run: pnpm --filter @vitaledger/web test
+
+      - name: Verify VITE_FEATURE_EXTERNAL_WALLETS=false and true builds
+        run: |
+          VITE_FEATURE_EXTERNAL_WALLETS=false pnpm --filter @vitaledger/web build
+          VITE_FEATURE_EXTERNAL_WALLETS=true pnpm --filter @vitaledger/web build
+
+  api-and-e2e:
+    name: API Integration & Playwright E2E
+    runs-on: ubuntu-latest
+    needs: lint-build-unit
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: vitaledger
+          POSTGRES_PASSWORD: vitaledger_ci_password
+          POSTGRES_DB: vitaledger_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://vitaledger:vitaledger_ci_password@localhost:5432/vitaledger_ci
+      DIRECT_URL: postgresql://vitaledger:vitaledger_ci_password@localhost:5432/vitaledger_ci
+      JWT_ACCESS_SECRET: ci-test-access-secret-key-minimum-32-chars
+      JWT_REFRESH_SECRET: ci-test-refresh-secret-key-minimum-32-chars
+      IDENTITY_PEPPER: 1111111111111111111111111111111111111111111111111111111111111111
+      KEK_MASTER_KEY: 2222222222222222222222222222222222222222222222222222222222222222
+      RELAYER_PRIVATE_KEY: 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80
+      RPC_URL: http://127.0.0.1:8545
+      CHAIN_ID: 31337
+      MFA_TEST_MODE: "true"
+      FEATURE_EXTERNAL_WALLETS: "true"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build shared and contracts
+        run: pnpm --filter @vitaledger/shared build && pnpm --filter @vitaledger/contracts build
+
+      - name: Start local Hardhat node and deploy contracts
+        run: |
+          pnpm chain:node > /tmp/hardhat.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:8545 >/dev/null && break || sleep 1
+          done
+          pnpm chain:deploy
+          pnpm --filter @vitaledger/shared build
+
+      - name: Run Prisma migrations & idempotent synthetic seed
+        run: |
+          pnpm --filter @vitaledger/api db:migrate:deploy
+          pnpm db:seed
+
+      - name: Run @vitaledger/api integration tests
+        run: pnpm --filter @vitaledger/api test
+
+      - name: Run Playwright E2E suite (optional when browsers cached)
+        run: |
+          npx playwright install chromium
+          pnpm --filter @vitaledger/api build
+          node apps/api/dist/server.js > /tmp/api.log 2>&1 &
+          VITE_FEATURE_EXTERNAL_WALLETS=true pnpm --filter @vitaledger/web preview --port 5173 > /tmp/web.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:4000/health >/dev/null && break || sleep 1
+          done
+          pnpm test:e2e
+

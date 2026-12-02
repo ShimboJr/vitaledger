@@ -1,0 +1,14 @@
+stateDiagram-v2
+  state "Wallet Status" as WS {
+    [*] --> PENDING : Challenge issued / provisioning
+    PENDING --> ACTIVE : SIWE + EIP-712 verified & linked on-chain
+    ACTIVE --> REVOKED : Owner unlinks wallet (requires >= 1 remaining active wallet)
+  }
+
+  state "Wallet Recovery Request" as WR {
+    [*] --> REC_PENDING : User initiates recovery with new wallet address
+    REC_PENDING --> REC_REJECTED : Facility Admin rejects identity check
+    REC_PENDING --> REC_APPROVED : Admin approves & calls startRecovery (48h timelock)
+    REC_APPROVED --> REC_CANCELLED : Legitimate owner cancels during 48h cooling-off
+    REC_APPROVED --> REC_EXECUTED : 48h elapsed -> Recovery cron executes executeRecovery()
+  }

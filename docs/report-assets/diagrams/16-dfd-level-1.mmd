@@ -1,0 +1,40 @@
+flowchart TB
+  subgraph External["External Entities"]
+    P["Patient"]
+    C["Clinician"]
+    A["Auditor / Admin"]
+  end
+
+  subgraph Core["VitaLedger Processes"]
+    P1(("1.0\nIdentity &\nAuth"))
+    P2(("2.0\nConsent &\nWallet Mgmt"))
+    P3(("3.0\nClinical Record\nEncryption"))
+    P4(("4.0\nAudit &\nMerkle Batch"))
+    P5(("5.0\nIntegrity &\nAnalytics"))
+  end
+
+  subgraph OffChain["Off-Chain Encrypted Stores (PHI Permitted)"]
+    D1[("D1: Users, Wallets & KeyVault")]
+    D2[("D2: Encrypted ClinicalRecords & Blobs")]
+    D3[("D3: AccessLogs & AnalyticsEvents")]
+  end
+
+  subgraph OnChain["On-Chain Ledger (STRICT ZERO PHI)"]
+    D4[("D4: EVM Smart Contracts\nbytes32 identityId, contentHash, merkleRoot")]
+  end
+
+  P & C & A --> P1
+  P1 <--> D1
+  P --> P2
+  P2 <--> D1
+  P2 -->|identityId + EIP-712 sig| D4
+  C --> P3
+  P3 -->|AES-256-GCM ciphertext| D2
+  P3 -->|contentHash only| D4
+  P2 & P3 --> P4
+  P4 --> D3
+  P4 -->|merkleRoot only| D4
+  P5 <--> D2
+  P5 <--> D3
+  P5 <-->|verifyRecord| D4
+  P5 -->|Zero-PHI alerts & k>=5 stats| A

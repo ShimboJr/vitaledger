@@ -1,0 +1,48 @@
+classDiagram
+  class WalletSigner {
+    <<interface>>
+    +type: MANAGED | EXTERNAL
+    +getAddress() Promise~string~
+    +signTypedData(domain, types, value) Promise~string~
+    +signMessage(message) Promise~string~
+  }
+  class ManagedSigner {
+    -walletId: string
+    +signTypedData(domain, types, value) Promise~string~
+    +verifyStepUpMfa() Promise~void~
+  }
+  class InjectedSigner {
+    -provider: Eip1193Provider
+    +connect() Promise~string~
+    +ensureChain(chainId) Promise~void~
+    +signTypedData(domain, types, value) Promise~string~
+  }
+  class RecordService {
+    +createClinicalRecord(params) Promise~ClinicalRecord~
+    +amendClinicalRecord(id, payload, reason) Promise~ClinicalRecord~
+    +verifyClinicalRecordIntegrity(id) Promise~IntegrityResult~
+    +runIntegrityScan(limit) Promise~ScanSummary~
+  }
+  class ConsentService {
+    +prepareConsentEip712Payload(params) Promise~TypedData~
+    +grantPatientConsent(params) Promise~ConsentCache~
+    +revokeConsent(patientId, granteeId) Promise~void~
+  }
+  class ChainService {
+    +enqueueJob(type, payload, key) Promise~ChainJob~
+    +processPendingJobs(batchSize) Promise~number~
+    +reconcileEvents(fromBlock) Promise~ReconcileResult~
+    +getStatus() Promise~ChainStatusSnapshot~
+  }
+  class AuditService {
+    +buildAndAnchorAuditBatch() Promise~AuditBatch~
+    +getMerkleProofForAccessLog(seq) Promise~MerkleProof~
+    +invokeBreakGlass(params) Promise~BreakGlassEvent~
+  }
+
+  WalletSigner <|.. ManagedSigner
+  WalletSigner <|.. InjectedSigner
+  RecordService --> ChainService
+  ConsentService --> ChainService
+  ConsentService --> ManagedSigner
+  AuditService --> ChainService

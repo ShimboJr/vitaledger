@@ -1,0 +1,52 @@
+flowchart TB
+  subgraph Clients["Client Layer (Zero-Wallet-Friction Web SPA)"]
+    Web["React 18 + Vite + Tailwind + shadcn/ui\nRole Portals (Patient, Clinical, Admin, Auditor, Explorer)"]
+    ExtWallet["Optional External Wallet (MetaMask / EIP-1193)\nGated by VITE_FEATURE_EXTERNAL_WALLETS=false"]
+  end
+
+  subgraph ApiLayer["Application & API Layer (Node.js 20 + Express + TypeScript)"]
+    Gateway["REST API (/api/v1, /fhir, /public) + Socket.IO Realtime"]
+    Auth["Auth & RBAC Middleware\nArgon2id + JWT + Rotating Refresh + TOTP MFA"]
+    RecordSvc["RecordService\nZod FHIR Schemas + Canonical Hash + AES-256-GCM"]
+    WalletSvc["WalletService & Key Vault\nManagedSigner + SIWE + EIP-712 Verification"]
+    ConsentSvc["Consent & Break-Glass Engine"]
+    AuditSvc["Audit Service & OpenZeppelin Merkle Batcher"]
+    ChainWorker["ChainJob Worker & Event Reconciler\n(Gasless Relayer Mutex)"]
+  end
+
+  subgraph DataLayer["Off-Chain Encrypted Storage (PHI Boundary)"]
+    DB[("Supabase PostgreSQL (Prisma ORM)\nEncrypted PII, Encrypted ClinicalRecords,\nWrapped DEKs/Wallet Keys, ConsentCache, AccessLogs")]
+    ObjStore[("Encrypted Document Storage\nAES-256-GCM Blobs")]
+  end
+
+  subgraph ChainLayer["On-Chain Trust Anchor (EVM — Zero PHI)"]
+    IR["IdentityRegistry\n(identityId -> N Wallets, 48h Recovery)"]
+    PR["ProviderRegistry\n(Licence Hash & Verification)"]
+    PatR["PatientRegistry\n(identityId & Delegates)"]
+    RR["RecordRegistry\n(contentHash, version, prevHash)"]
+    CM["ConsentManager\n(EIP-712 Consent & Break-Glass)"]
+    AA["AccessAudit\n(Merkle AuditBatch Roots)"]
+  end
+
+  Web -->|HTTPS + JWT/Cookie| Gateway
+  ExtWallet -.->|Optional EIP-712 / SIWE| Web
+  Gateway --> Auth
+  Auth --> RecordSvc
+  Auth --> WalletSvc
+  Auth --> ConsentSvc
+  Auth --> AuditSvc
+  RecordSvc --> DB
+  RecordSvc --> ObjStore
+  WalletSvc --> DB
+  ConsentSvc --> DB
+  AuditSvc --> DB
+  RecordSvc --> ChainWorker
+  WalletSvc --> ChainWorker
+  ConsentSvc --> ChainWorker
+  AuditSvc --> ChainWorker
+  ChainWorker -->|JSON-RPC + Relayer Gas| IR
+  ChainWorker --> PR
+  ChainWorker --> PatR
+  ChainWorker --> RR
+  ChainWorker --> CM
+  ChainWorker --> AA

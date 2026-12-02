@@ -1,0 +1,30 @@
+flowchart LR
+  subgraph OffChain["Off-Chain Identity Binding"]
+    User["User Account\n(Email + Argon2id + TOTP MFA)"]
+    HealthId["Health ID (VL-XXXXXXXX-C)\nor Regulator Licence"]
+    Pepper["IDENTITY_PEPPER (Secret)"]
+  end
+
+  Identity(("bytes32 identityId\nkeccak256(ID || Pepper)"))
+
+  subgraph Wallets["Multiple Wallets Under One identityId (Max 5 Active)"]
+    W1["Wallet 1: SYSTEM_MANAGED\n(Primary, Auto-Provisioned,\nWrapped in KeyVault)"]
+    W2["Wallet 2: EXTERNAL\n(MetaMask / Hardhat,\nLinked via SIWE + EIP-712)"]
+    W3["Wallet 3: HARDWARE / BACKUP\n(Optional Future Recovery)"]
+  end
+
+  subgraph OnChainData["All On-Chain State Keyed by identityId"]
+    Records["RecordRegistry[patientIdentityId]"]
+    Consents["ConsentManager[patientIdentityId][granteeIdentityId]"]
+    Delegates["PatientRegistry[patientIdentityId].delegates"]
+  end
+
+  User --> HealthId
+  HealthId --> Identity
+  Pepper --> Identity
+  Identity --> W1
+  Identity --> W2
+  Identity --> W3
+  Identity --> Records
+  Identity --> Consents
+  Identity --> Delegates

@@ -1,0 +1,46 @@
+{
+  "name": "vitaledger",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm -r --parallel --filter @vitaledger/api --filter @vitaledger/web dev",
+    "build": "pnpm --filter @vitaledger/shared build && pnpm --filter @vitaledger/contracts build && pnpm --filter @vitaledger/api build && pnpm --filter @vitaledger/web build",
+    "test": "pnpm --filter @vitaledger/shared test && pnpm --filter @vitaledger/contracts test && pnpm --filter @vitaledger/api test",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "chain:node": "pnpm --filter @vitaledger/contracts node",
+    "chain:deploy": "pnpm --filter @vitaledger/contracts deploy:local",
+    "db:migrate": "pnpm --filter @vitaledger/api db:migrate",
+    "db:seed": "pnpm --filter @vitaledger/api db:seed",
+    "demo:tamper": "pnpm --filter @vitaledger/api demo:tamper",
+    "demo:tamper:undo": "pnpm --filter @vitaledger/api demo:tamper:undo",
+    "demo:link-wallet": "pnpm --filter @vitaledger/api demo:link-wallet",
+    "test:web": "pnpm --filter @vitaledger/web test",
+    "test:e2e": "playwright test",
+    "load:test": "node scripts/load-test.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.18.0",
+    "eslint": "^9.18.0",
+    "eslint-config-prettier": "^10.0.1",
+    "prettier": "^3.4.2",
+    "typescript": "^5.7.3",
+    "typescript-eslint": "^8.20.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@prisma/client",
+      "@prisma/engines",
+      "argon2",
+      "esbuild",
+      "keccak",
+      "prisma",
+      "secp256k1"
+    ]
+  }
+}

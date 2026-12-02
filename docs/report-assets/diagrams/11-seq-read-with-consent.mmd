@@ -1,0 +1,18 @@
+sequenceDiagram
+  autonumber
+  actor Doctor
+  participant Web as Doctor Chart UI
+  participant API as RecordService
+  participant CM as ConsentManager / ConsentCache
+  participant Crypto as CryptoService
+  participant DB as Supabase PostgreSQL
+
+  Doctor->>Web: Open Patient Chart (e.g., Vitals & Medications)
+  Web->>API: GET /api/v1/records/patient/:patientId
+  API->>API: Check active BreakGlassEvent OR ConsentCache (practitioner/facility identityId)
+  API->>CM: Confirm active consent & allowed scopeMask (graceful cache fallback if RPC slow)
+  API->>DB: Fetch ClinicalRecords where (record.scope & allowedMask) != 0
+  API->>Crypto: Unwrap patient DEK, decrypt permitted payloads, and zero DEK
+  API->>DB: Insert AccessLog (actorId, patientId, action: RECORD_READ, outcome: ALLOWED)
+  API-->>Web: 200 OK { records, accessContext: { mode: CONSENT, scopes } }
+  Web-->>Doctor: Render decrypted chart with green AccessBanner & ChainBadges

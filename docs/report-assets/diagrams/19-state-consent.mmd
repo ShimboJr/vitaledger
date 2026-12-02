@@ -1,0 +1,10 @@
+stateDiagram-v2
+  [*] --> REQUESTED : Clinician creates ConsentRequest
+  REQUESTED --> REJECTED : Patient denies request
+  REQUESTED --> EXPIRED : Request TTL elapsed
+  REQUESTED --> ACTIVE : Patient approves (Managed or External EIP-712 sig)
+  [*] --> ACTIVE : Patient directly grants consent (or Assisted OTP)
+  ACTIVE --> EXPIRED : block.timestamp >= expiresAt
+  ACTIVE --> REVOKED : Patient revokes on ConsentManager
+  REVOKED --> ACTIVE : Patient grants fresh consent
+  EXPIRED --> ACTIVE : Patient renews consent

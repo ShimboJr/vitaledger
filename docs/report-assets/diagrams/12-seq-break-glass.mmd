@@ -1,0 +1,21 @@
+sequenceDiagram
+  autonumber
+  actor Doctor
+  participant Web as Doctor Portal
+  participant API as AuditService
+  participant CM as ConsentManager (EVM)
+  participant DB as Supabase PostgreSQL
+  participant Notify as Notifications & Email
+
+  Doctor->>Web: Click "Break-Glass" on non-consented emergency patient
+  Web->>Doctor: Show warning modal (reason category, justification >= 15 chars, MFA re-auth)
+  Doctor->>Web: Submit justification + MFA OTP
+  Web->>API: POST /api/v1/auth/mfa/verify & POST /api/v1/break-glass
+  API->>API: Verify active Practitioner + recent MFA + justification length
+  API->>CM: Doctor Managed Wallet calls emergencyAccess(patientIdentityId, justificationHash)
+  CM-->>API: EmergencyAccessLogged event (txHash)
+  API->>DB: Create BreakGlassEvent (expiresAt: +24h, reviewStatus: PENDING_REVIEW)
+  API->>DB: Write AccessLog (action: BREAK_GLASS_INVOKED, outcome: EMERGENCY)
+  API->>Notify: Alert Patient (In-App + Email) & flag all Auditors
+  API-->>Web: 201 Created { breakGlassEvent, txHash }
+  Web-->>Doctor: Unlock chart with persistent RED Emergency AccessBanner

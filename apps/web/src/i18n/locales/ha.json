@@ -1,0 +1,88 @@
+{
+  "brand": "VitaLedger",
+  "tagline": "Bayanan lafiya na lantarki masu tsaro ƙarƙashin ikon majiyyaci",
+  "disclaimer": "Samfurin karatu ne — ba na'urar likita mai lasisi ba. Bayanan gwaji kawai.",
+  "common": {
+    "signIn": "Shiga",
+    "register": "Yi rajista",
+    "signOut": "Fita",
+    "verify": "Tabbatar da rikodin",
+    "howItWorks": "Yadda blockchain ke kare ku",
+    "components": "Abubuwan UI",
+    "search": "Nema...",
+    "cancel": "Soke",
+    "confirm": "Tabbatar",
+    "continue": "Ci gaba",
+    "back": "Koma baya",
+    "save": "Ajiye",
+    "print": "Buga",
+    "copy": "Kwafi",
+    "copied": "An kwafi",
+    "loading": "Ana lodawa...",
+    "offlineBanner": "Ba ka kan layi a yanzu. Shafukan da aka adana suna nan, amma rubuta bayanan lafiya na buƙatar intanet.",
+    "unitsMetric": "Metirik (kg, cm, °C)",
+    "unitsImperial": "Imfiriyal (lb, in, °F)"
+  },
+  "nav": {
+    "overview": "Taƙaitawa",
+    "records": "Bayanan Lafiya",
+    "consents": "Gudanar da Izini",
+    "wallets": "Shaida da Walat",
+    "accessLog": "Wa ya duba bayanaina",
+    "appointments": "Alƙawura",
+    "patients": "Majiyyata",
+    "encounters": "Ziyarar Likita",
+    "pharmacy": "Kantin Magani",
+    "lab": "Dakin Gwaji",
+    "queue": "Layin Shiga",
+    "auditLogs": "Bayanan Bincike",
+    "breakGlass": "Binciken Gaggawa",
+    "explorer": "Mai Binciken Blockchain",
+    "facilities": "Asibitoci da Ma'aikata",
+    "reports": "Rahotannin Kididdiga",
+    "erasure": "Buƙatun Goge Bayanai",
+    "security": "MFA da Tsaro"
+  },
+  "chain": {
+    "online": "Blockchain Yana Aiki",
+    "syncing": "Ana Daidaitawa",
+    "degraded": "Aiki Ya Ragu"
+  },
+  "landing": {
+    "badge": "Rufaffen EHR + Tabbacin EVM",
+    "heroTitle": "Bayanan lafiyarku, an kare su da sirrin lissafi kuma suna ƙarƙashin ikonku.",
+    "heroSubtitle": "VitaLedger yana adana bayanan likita a ɓoye yayin da yake tabbatar da gaskiyarsu, izinin shiga, da tarihin dubawa a kan blockchain.",
+    "ctaPrimary": "Buɗe Asusun Majiyyaci",
+    "ctaSecondary": "Tabbatar da Takarda ko Hash",
+    "howTitle": "Yadda VitaLedger Ke Aiki",
+    "securityTitle": "Sirri da Tsaro Tun Daga Tushe",
+    "complianceTitle": "Bin Ƙa'idoji da Ma'auni",
+    "faqTitle": "Tambayoyin da Aka Fi Yi"
+  },
+  "auth": {
+    "loginTitle": "Shiga VitaLedger",
+    "loginSubtitle": "Shiga tasharka tare da tsaron Argon2id da tabbacin mataki biyu (MFA).",
+    "email": "Adireshin imel",
+    "password": "Kalmar sirri",
+    "mfaCode": "Lambar tabbaci mai lamba 6",
+    "mfaTitle": "Tabbatar da MFA",
+    "mfaSubtitle": "Shigar da lamba daga app na tabbaci, lambar ajiya, ko OTP na imel.",
+    "forgotPassword": "An manta kalmar sirri?",
+    "registerTitle": "Buɗe Asusun Majiyyaci",
+    "registerSubtitle": "Sami Lambar Lafiya ta VitaLedger da shaidar blockchain da tsari ke kula da ita.",
+    "verifyEmailTitle": "Tabbatar da Imel ɗinka",
+    "mfaSetupTitle": "Saita Tabbacin Mataki Biyu (MFA)",
+    "acceptInviteTitle": "Karɓi Gayyatar Ma'aikaci",
+    "sessionExpired": "Lokacin zaman shiga ya ƙare. Da fatan za a sake shiga."
+  },
+  "verify": {
+    "title": "Tabbatar da Gaskiya a Bainar Jama'a",
+    "subtitle": "Tabbatar da takardun likita, hash, lambar QR, ko fayilolin gida ba tare da bayyana sunan majiyyaci ba.",
+    "tabCode": "Lambar Takarda",
+    "tabHash": "Hash na Bayani",
+    "tabQr": "Na'urar Duba QR",
+    "tabFile": "Hash na Fayil a Cikin Burauza",
+    "filePrivacyNote": "Ana lissafa hash na fayil ɗinka a cikin na'urarka kawai; fayil ɗin ba ya barin na'urarka."
+  }
+}
+

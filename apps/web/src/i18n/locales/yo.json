@@ -1,0 +1,88 @@
+{
+  "brand": "VitaLedger",
+  "tagline": "Àkọsílẹ̀ ìlera ẹlẹ́rọ tí aláìsàn ń darí, tí a kò lè yí padà",
+  "disclaimer": "Àpẹẹrẹ ẹ̀kọ́ — kì í ṣe ẹ̀rọ ìṣègùn tí a fọwọ́ sí. Dátà àfọwọ́ṣe nìkan.",
+  "common": {
+    "signIn": "Wọlé",
+    "register": "Forúkọsílẹ̀",
+    "signOut": "Jáde",
+    "verify": "Ṣàyẹ̀wò àkọsílẹ̀",
+    "howItWorks": "Bí blockchain ṣe ń dáàbò bò ọ́",
+    "components": "Àwọn èròjà UI",
+    "search": "Wá...",
+    "cancel": "Fagilé",
+    "confirm": "Jẹ́rìísí",
+    "continue": "Tẹ̀síwájú",
+    "back": "Padà",
+    "save": "Fipamọ́",
+    "print": "Tẹ̀ jáde",
+    "copy": "Ṣe àdàkọ",
+    "copied": "Ti ṣe àdàkọ",
+    "loading": "Ó ń gbé jáde...",
+    "offlineBanner": "O kò sí lórí íńtánẹ́ẹ̀tì báyìí. Àwọn ojú-ìwé tí a tọ́jú ṣì wà, ṣùgbọ́n ìforúkọsílẹ̀ nílò ìsopọ̀.",
+    "unitsMetric": "Mẹ́tíríìkì (kg, cm, °C)",
+    "unitsImperial": "Ìmpíríàlì (lb, in, °F)"
+  },
+  "nav": {
+    "overview": "Àkópọ̀",
+    "records": "Àwọn àkọsílẹ̀ ìlera",
+    "consents": "Ìṣàkóso àṣẹ",
+    "wallets": "Ìdánimọ̀ àti àpò owó",
+    "accessLog": "Ta ló wo dátà mi",
+    "appointments": "Àwọn ìpàdé",
+    "patients": "Àwọn aláìsàn",
+    "encounters": "Àwọn ìbẹ̀wò ìṣègùn",
+    "pharmacy": "Ilé oògùn",
+    "lab": "Yàrá ìwádìí",
+    "queue": "Ìlà ìwọlé",
+    "auditLogs": "Àkọsílẹ̀ àyẹ̀wò",
+    "breakGlass": "Àyẹ̀wò pàjáwìrì",
+    "explorer": "Olùwádìí Blockchain",
+    "facilities": "Àwọn ilé-ìwòsàn àti òṣìṣẹ́",
+    "reports": "Ìjábọ̀ ìṣirò",
+    "erasure": "Ìbéèrè ìparẹ́ dátà",
+    "security": "MFA àti ààbò"
+  },
+  "chain": {
+    "online": "Blockchain Wà Lórí Íńtánẹ́ẹ̀tì",
+    "syncing": "Ó ń ṣàtúnṣe",
+    "degraded": "Ìṣiṣẹ́ dínkù"
+  },
+  "landing": {
+    "badge": "EHR Tí A Pa Mọ́ + Ìjẹ́rìísí EVM",
+    "heroTitle": "Àwọn àkọsílẹ̀ ìlera rẹ, tí a dáàbò bò pẹ̀lú ìmọ̀ ìkọ̀kọ̀ tí ìwọ fúnra rẹ sì ń darí.",
+    "heroSubtitle": "VitaLedger ń tọ́jú àlàyé ìṣègùn rẹ ní ìpamọ́ nígbà tí ó ń fi ẹ̀rí òtítọ́, àṣẹ ìwọlé, àti àkọsílẹ̀ àyẹ̀wò sí orí blockchain.",
+    "ctaPrimary": "Ṣẹ̀dá Àkọọ́lẹ̀ Aláìsàn",
+    "ctaSecondary": "Ṣàyẹ̀wò Ìwé-ẹ̀rí tàbí Hash",
+    "howTitle": "Bí VitaLedger Ṣe Ń Ṣiṣẹ́",
+    "securityTitle": "Àṣírí àti Ààbò Láti Ìpìlẹ̀",
+    "complianceTitle": "Ìbámu pẹ̀lú Òfin àti Ìlànà",
+    "faqTitle": "Àwọn Ìbéèrè Tí A Máa Ń Béèrè"
+  },
+  "auth": {
+    "loginTitle": "Wọlé sí VitaLedger",
+    "loginSubtitle": "Wọlé pẹ̀lú ààbò Argon2id àti ìjẹ́rìísí onípele-méjì (MFA).",
+    "email": "Àdírẹ́sì ímeèlì",
+    "password": "Ọ̀rọ̀ aṣínà",
+    "mfaCode": "Kóòdù ìjẹ́rìísí onínọ́ńbà mẹ́fà",
+    "mfaTitle": "Ìjẹ́rìísí Onípele-Méjì",
+    "mfaSubtitle": "Tẹ kóòdù láti inú ohun èlò MFA rẹ, kóòdù ìfipamọ́, tàbí OTP ímeèlì.",
+    "forgotPassword": "Gbàgbé ọ̀rọ̀ aṣínà?",
+    "registerTitle": "Ṣẹ̀dá Àkọọ́lẹ̀ Aláìsàn",
+    "registerSubtitle": "Gba Nọ́ńbà Ìlera VitaLedger rẹ àti ìdánimọ̀ blockchain tí ètò ń ṣàkóso.",
+    "verifyEmailTitle": "Ṣàyẹ̀wò Ímeèlì Rẹ",
+    "mfaSetupTitle": "Ṣètò Ìjẹ́rìísí Onípele-Méjì",
+    "acceptInviteTitle": "Gba Ìkésí Òṣìṣẹ́",
+    "sessionExpired": "Àkókò ìwọlé rẹ ti parí. Jọ̀wọ́ tún wọlé."
+  },
+  "verify": {
+    "title": "Àyẹ̀wò Òtítọ́ Gbangba",
+    "subtitle": "Ṣàyẹ̀wò ìwé-ẹ̀rí ìṣègùn, hash, kóòdù QR, tàbí fáìlì láì fi ìdánimọ̀ aláìsàn hàn.",
+    "tabCode": "Kóòdù Ìwé-ẹ̀rí",
+    "tabHash": "Hash Àkóónú",
+    "tabQr": "Ayẹ̀wò QR",
+    "tabFile": "Hash Fáìlì Lórí Ẹ̀rọ",
+    "filePrivacyNote": "A ń ṣe ìṣirò hash fáìlì rẹ lórí ẹ̀rọ rẹ nìkan; fáìlì rẹ kò ní kúrò lórí ẹ̀rọ rẹ láéláé."
+  }
+}
+

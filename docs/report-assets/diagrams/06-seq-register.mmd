@@ -1,0 +1,22 @@
+sequenceDiagram
+  autonumber
+  actor Patient
+  participant Web as Web SPA
+  participant API as VitaLedger API
+  participant Crypto as Crypto & KeyVault
+  participant DB as Supabase PostgreSQL
+  participant Chain as PatientRegistry & IdentityRegistry
+
+  Patient->>Web: Submit registration form (Name, DOB, Sex, Email, Password)
+  Web->>API: POST /api/v1/auth/register
+  API->>API: Argon2id hash password & generate Luhn Health ID (VL-XXXXXXXX-C)
+  API->>Crypto: Derive identityId = keccak256(healthId || IDENTITY_PEPPER)
+  API->>Crypto: Generate 256-bit DEK & wrap with KEK (AES-256-GCM)
+  API->>Crypto: Encrypt PII bundle with DEK and zero plaintext buffers
+  API->>Crypto: Provision SYSTEM_MANAGED ECDSA wallet & wrap private key with KEK
+  API->>DB: Insert User, Patient, KeyVaultEntry (DEK & Wallet), Wallet (ACTIVE)
+  API->>Chain: Relayer calls PatientRegistry.registerPatient(identityId, walletAddress)
+  Chain->>Chain: IdentityRegistry.createIdentity(identityId, PATIENT, walletAddress)
+  Chain-->>API: Transaction confirmed (txHash)
+  API-->>Web: 201 Created { healthId, identityId, walletAddress }
+  Web-->>Patient: Show Health ID & verification instructions (zero wallet friction)

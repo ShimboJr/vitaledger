@@ -1,0 +1,88 @@
+{
+  "brand": "VitaLedger",
+  "tagline": "Patient-controlled, tamper-evident Electronic Health Records",
+  "disclaimer": "Academic prototype — not a certified medical device. Synthetic data only.",
+  "common": {
+    "signIn": "Sign in",
+    "register": "Register",
+    "signOut": "Sign out",
+    "verify": "Verify record",
+    "howItWorks": "How blockchain protects you",
+    "components": "Components",
+    "search": "Search...",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "continue": "Continue",
+    "back": "Back",
+    "save": "Save",
+    "print": "Print",
+    "copy": "Copy",
+    "copied": "Copied",
+    "loading": "Loading...",
+    "offlineBanner": "You are currently offline. Cached screens remain available; clinical writes require a connection.",
+    "unitsMetric": "Metric (kg, cm, °C)",
+    "unitsImperial": "Imperial (lb, in, °F)"
+  },
+  "nav": {
+    "overview": "Overview",
+    "records": "Health Records",
+    "consents": "Consent Manager",
+    "wallets": "Identity & Wallets",
+    "accessLog": "Who Accessed My Data",
+    "appointments": "Appointments",
+    "patients": "Patients",
+    "encounters": "Encounters",
+    "pharmacy": "Pharmacy",
+    "lab": "Laboratory",
+    "queue": "Walk-In Queue",
+    "auditLogs": "Audit Logs",
+    "breakGlass": "Break-Glass Review",
+    "explorer": "Chain Explorer",
+    "facilities": "Facilities & Staff",
+    "reports": "Analytics Reports",
+    "erasure": "Erasure Requests",
+    "security": "MFA & Security"
+  },
+  "chain": {
+    "online": "Chain Online",
+    "syncing": "Chain Syncing",
+    "degraded": "Chain Degraded"
+  },
+  "landing": {
+    "badge": "Hybrid Encrypted EHR + EVM Integrity",
+    "heroTitle": "Your health records, secured by cryptography and controlled by you.",
+    "heroSubtitle": "VitaLedger keeps sensitive medical data encrypted off-chain while anchoring immutable integrity proofs, consent permissions, and audit trails on-chain.",
+    "ctaPrimary": "Create Patient Account",
+    "ctaSecondary": "Verify a Certificate or Hash",
+    "howTitle": "How VitaLedger Works",
+    "securityTitle": "Privacy & Security by Design",
+    "complianceTitle": "Compliance & Standards Alignment",
+    "faqTitle": "Frequently Asked Questions"
+  },
+  "auth": {
+    "loginTitle": "Sign in to VitaLedger",
+    "loginSubtitle": "Access your portal with Argon2id security and multi-factor authentication.",
+    "email": "Email address",
+    "password": "Password",
+    "mfaCode": "6-digit authentication code",
+    "mfaTitle": "Multi-Factor Verification",
+    "mfaSubtitle": "Enter your authenticator app code, backup code, or email OTP.",
+    "forgotPassword": "Forgot password?",
+    "registerTitle": "Create Patient Account",
+    "registerSubtitle": "Get your portable VitaLedger Health ID and system-managed blockchain identity.",
+    "verifyEmailTitle": "Verify Your Email",
+    "mfaSetupTitle": "Set Up Two-Factor Authentication",
+    "acceptInviteTitle": "Accept Staff Invitation",
+    "sessionExpired": "Your session expired. Please sign in again."
+  },
+  "verify": {
+    "title": "Public Integrity Verification",
+    "subtitle": "Verify medical certificates, record hashes, QR codes, or local files without exposing patient identity.",
+    "tabCode": "Certificate Code",
+    "tabHash": "Content Hash",
+    "tabQr": "QR Scanner",
+    "tabFile": "In-Browser File Hash",
+    "filePrivacyNote": "Your file is hashed locally in your browser using Web Crypto API and never leaves your device."
+  }
+}
+

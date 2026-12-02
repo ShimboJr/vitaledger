@@ -1,0 +1,10 @@
+flowchart LR
+  Patient["Patient"] -->|Registration, Consents, MFA, Erasure Requests| VL(("0.0\nVitaLedger\nHybrid EHR"))
+  VL -->|Encrypted Records, Timeline, Proofs, FHIR Export| Patient
+  Clinicians["Clinical Staff\n(Doctor, Nurse, Lab, Pharmacy, Front Desk)"] -->|Encounters, Vitals, Lab Results, Rx, Break-Glass| VL
+  VL -->|Permitted Clinical Charts, Alerts, Queues| Clinicians
+  AdminAudit["Facility Admin, Auditor & Super Admin"] -->|Staff Approvals, Recovery Reviews, Audit Queries| VL
+  VL -->|Anonymised k>=5 Analytics, Tamper Alerts, Merkle Proofs| AdminAudit
+  Public["Public Verifier"] -->|Hash / Certificate Code / Emergency Token| VL
+  VL -->|Boolean Authenticity & Minimal Emergency Summary| Public
+  VL <-->|Zero-PHI Hashes, Consents, Identity Proofs| Chain["EVM Smart Contracts"]

@@ -1,0 +1,69 @@
+erDiagram
+  Facility ||--o{ Department : has
+  Facility ||--o{ User : employs
+  Facility ||--o{ Practitioner : hosts
+  Facility ||--o{ ClinicalRecord : originates
+  User ||--o| Patient : owns_profile
+  User ||--o| Practitioner : holds_licence
+  User ||--o{ Wallet : owns
+  User ||--o{ WalletLinkChallenge : initiates
+  User ||--o{ WalletRecoveryRequest : requests
+  User ||--o{ WalletAnomaly : flagged_for
+  Patient ||--o{ KeyVaultEntry : owns_dek
+  KeyVaultEntry ||--o| Wallet : wraps_key
+  KeyVaultEntry ||--o{ ClinicalRecord : encrypts
+  Patient ||--o{ ClinicalRecord : subject_of
+  Patient ||--o{ ConsentCache : grants
+  Patient ||--o{ ConsentRequest : receives
+  Patient ||--o{ BreakGlassEvent : subject_of
+  Patient ||--o{ Appointment : schedules
+  Patient ||--o{ LabOrder : tested_in
+  Patient ||--o{ Dispense : receives
+  Patient ||--o{ AccessLog : audited_in
+  AuditBatch ||--o{ AccessLog : batches_merkle
+  ClinicalRecord ||--o{ TamperAlert : verified_by
+
+  Wallet {
+    uuid id PK
+    uuid userId FK
+    string identityId
+    string address
+    string addressLower
+    enum type
+    enum status
+    boolean isPrimary
+    uuid keyVaultEntryId FK
+    string linkTxHash
+  }
+  WalletLinkChallenge {
+    uuid id PK
+    uuid userId FK
+    string address
+    string nonce UK
+    string message
+    datetime expiresAt
+    datetime usedAt
+  }
+  WalletRecoveryRequest {
+    uuid id PK
+    string identityId
+    string newAddress
+    uuid requestedBy FK
+    uuid approvedById FK
+    enum status
+    datetime executeAfter
+    string txHash
+  }
+  ClinicalRecord {
+    uuid id PK
+    string chainRecordId
+    int version
+    uuid patientId FK
+    string recordType
+    int scope
+    text ciphertext
+    string contentHash
+    string prevHash
+    enum anchorStatus
+    string txHash
+  }

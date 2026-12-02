@@ -1,0 +1,10 @@
+stateDiagram-v2
+  [*] --> PENDING : RecordService encrypts (AES-256-GCM) & saves DB row
+  PENDING --> SUBMITTED : ChainJob worker submits anchorRecord tx
+  SUBMITTED --> ANCHORED : Tx mined & RecordAnchored confirmed
+  SUBMITTED --> FAILED : RPC / gas failure (exponential backoff retries)
+  FAILED --> SUBMITTED : Retry worker re-attempts (up to 5x)
+  ANCHORED --> VERIFIED : Recomputed hash matches RecordRegistry
+  ANCHORED --> TAMPERED : GCM auth fail or on-chain hash mismatch (TamperAlert)
+  VERIFIED --> AMENDED : New version v+1 created linking prevHash
+  VERIFIED --> SHREDDED : Approved NDPA/GDPR Crypto-Shred destroys DEK

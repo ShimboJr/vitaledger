@@ -1,0 +1,17 @@
+flowchart TD
+  Start([Patient Arrives at Facility]) --> CheckReg{Registered in VitaLedger?}
+  CheckReg -- No --> Reg["Front Desk Registers Patient\n(Health ID + Identity + Managed Wallet)"]
+  CheckReg -- Yes --> CheckIn["Front Desk Checks In & Assigns Queue Ticket"]
+  Reg --> CheckIn
+  CheckIn --> ConsentCheck{Active Consent for Facility/Doctor?}
+  ConsentCheck -- No --> ReqConsent["Front Desk Assisted OTP or Patient App Consent Grant\n(Signed on ConsentManager)"]
+  ConsentCheck -- Yes --> Triage
+  ReqConsent --> Triage["Nurse Records VitalSigns & NEWS2 Score\n(Encrypted & Anchored)"]
+  Triage --> Consult["Doctor Reviews Chart & Authors SOAP Encounter"]
+  Consult --> OrderSplit{Orders Needed?}
+  OrderSplit -- Lab --> LabFlow["Lab Scientist Collects Sample -> Dual-Verify -> Publish Observation"]
+  OrderSplit -- Rx --> PharmFlow["Pharmacist Checks Drug Interactions -> Dispenses & Deducts Stock"]
+  OrderSplit -- None --> Discharge
+  LabFlow --> Discharge["Discharge / Follow-up Scheduled\nAll Actions Logged & Merkle-Batched"]
+  PharmFlow --> Discharge
+  Discharge --> End([Patient Views Timeline & Integrity Proofs])

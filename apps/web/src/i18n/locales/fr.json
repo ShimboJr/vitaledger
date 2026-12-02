@@ -1,0 +1,88 @@
+{
+  "brand": "VitaLedger",
+  "tagline": "Dossiers médicaux électroniques infalsifiables contrôlés par le patient",
+  "disclaimer": "Prototype académique — pas un dispositif médical certifié. Données synthétiques uniquement.",
+  "common": {
+    "signIn": "Se connecter",
+    "register": "S'inscrire",
+    "signOut": "Se déconnecter",
+    "verify": "Vérifier un dossier",
+    "howItWorks": "Comment la blockchain vous protège",
+    "components": "Composants",
+    "search": "Rechercher...",
+    "cancel": "Annuler",
+    "confirm": "Confirmer",
+    "continue": "Continuer",
+    "back": "Retour",
+    "save": "Enregistrer",
+    "print": "Imprimer",
+    "copy": "Copier",
+    "copied": "Copié",
+    "loading": "Chargement...",
+    "offlineBanner": "Vous êtes hors ligne. Les écrans en cache restent accessibles ; les écritures cliniques nécessitent une connexion.",
+    "unitsMetric": "Métrique (kg, cm, °C)",
+    "unitsImperial": "Impérial (lb, in, °F)"
+  },
+  "nav": {
+    "overview": "Aperçu",
+    "records": "Dossiers médicaux",
+    "consents": "Gestion des consentements",
+    "wallets": "Identité et portefeuilles",
+    "accessLog": "Qui a consulté mes données",
+    "appointments": "Rendez-vous",
+    "patients": "Patients",
+    "encounters": "Consultations",
+    "pharmacy": "Pharmacie",
+    "lab": "Laboratoire",
+    "queue": "File d'attente",
+    "auditLogs": "Journaux d'audit",
+    "breakGlass": "Revue d'urgence",
+    "explorer": "Explorateur Blockchain",
+    "facilities": "Établissements et personnel",
+    "reports": "Rapports analytiques",
+    "erasure": "Demandes d'effacement",
+    "security": "MFA et sécurité"
+  },
+  "chain": {
+    "online": "Chaîne en ligne",
+    "syncing": "Synchronisation",
+    "degraded": "Mode dégradé"
+  },
+  "landing": {
+    "badge": "DME Chiffré Hybride + Intégrité EVM",
+    "heroTitle": "Vos dossiers de santé, protégés par cryptographie et sous votre contrôle.",
+    "heroSubtitle": "VitaLedger chiffre les données médicales hors chaîne tout en ancrant sur la blockchain les preuves d'intégrité, les consentements et les journaux d'audit.",
+    "ctaPrimary": "Créer un compte patient",
+    "ctaSecondary": "Vérifier un certificat ou un hachage",
+    "howTitle": "Comment fonctionne VitaLedger",
+    "securityTitle": "Confidentialité et sécurité dès la conception",
+    "complianceTitle": "Conformité et normes",
+    "faqTitle": "Questions fréquentes"
+  },
+  "auth": {
+    "loginTitle": "Connexion à VitaLedger",
+    "loginSubtitle": "Accédez à votre portail avec authentification Argon2id et MFA.",
+    "email": "Adresse e-mail",
+    "password": "Mot de passe",
+    "mfaCode": "Code d'authentification à 6 chiffres",
+    "mfaTitle": "Vérification multifacteur",
+    "mfaSubtitle": "Saisissez votre code d'application, code de secours ou OTP e-mail.",
+    "forgotPassword": "Mot de passe oublié ?",
+    "registerTitle": "Créer un compte patient",
+    "registerSubtitle": "Obtenez votre identifiant santé VitaLedger portable et votre identité gérée.",
+    "verifyEmailTitle": "Vérifiez votre e-mail",
+    "mfaSetupTitle": "Configurer l'authentification à deux facteurs",
+    "acceptInviteTitle": "Accepter l'invitation du personnel",
+    "sessionExpired": "Votre session a expiré. Veuillez vous reconnecter."
+  },
+  "verify": {
+    "title": "Vérification publique d'intégrité",
+    "subtitle": "Vérifiez des certificats médicaux, hachages, codes QR ou fichiers locaux sans exposer l'identité du patient.",
+    "tabCode": "Code certificat",
+    "tabHash": "Hachage",
+    "tabQr": "Scanner QR",
+    "tabFile": "Hachage local de fichier",
+    "filePrivacyNote": "Votre fichier est haché localement dans votre navigateur via Web Crypto API et ne quitte jamais votre appareil."
+  }
+}
+

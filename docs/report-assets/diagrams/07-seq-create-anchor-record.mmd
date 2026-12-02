@@ -1,0 +1,23 @@
+sequenceDiagram
+  autonumber
+  actor Doctor
+  participant Web as Clinical Portal
+  participant API as RecordService
+  participant Crypto as AES-256-GCM + Hash
+  participant DB as Supabase PostgreSQL
+  participant Worker as ChainJob Relayer
+  participant RR as RecordRegistry (EVM)
+
+  Doctor->>Web: Complete SOAP Encounter / VitalSigns & click Sign & Anchor
+  Web->>API: POST /api/v1/records { patientId, recordType, payload }
+  API->>API: Verify active Practitioner + Consent/Break-Glass + Zod FHIR schema
+  API->>Crypto: Fetch and unwrap patient DEK with random 128-bit salt
+  API->>Crypto: contentHash = keccak256(canonicalJson(payload) || salt)
+  API->>Crypto: Encrypt payload + salt with AES-256-GCM and zero DEK
+  API->>DB: Insert ClinicalRecord (ciphertext, iv, authTag, contentHash, PENDING)
+  API->>DB: Enqueue ChainJob (RECORD_ANCHOR) + write AccessLog & AnalyticsEvent
+  API-->>Web: 201 Created { id, contentHash, anchorStatus: PENDING }
+  Worker->>RR: anchorRecord(recordId, patientIdentityId, recordTypeHash, contentHash, prevHash, version, storageRefHash, authorIdentityId)
+  RR-->>Worker: Event RecordAnchored + txHash
+  Worker->>DB: Update ClinicalRecord (anchorStatus: ANCHORED, txHash)
+  Worker-->>Web: Socket.IO chain:event -> UI ChainBadge turns green Verified

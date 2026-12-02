@@ -1,0 +1,24 @@
+flowchart TB
+  Relayer["VitaLedger Relayer / Registrar\n(Pays Gas, Holds RELAYER_ROLE)"]
+
+  subgraph Contracts["VitaLedger EVM Contract Suite (Solidity 0.8.24)"]
+    IR["IdentityRegistry\n- createIdentity(id, kind, wallet)\n- linkWalletByRelayer(id, w, sig)\n- unlinkWalletByRelayer(...)\n- startRecovery / executeRecovery (48h)\n- isWalletOf(id, addr)"]
+    PR["ProviderRegistry\n- registerProvider(id, licenceHash, role, facId)\n- verifyProvider / suspendProvider"]
+    PatR["PatientRegistry\n- registerPatient(id, initialWallet)\n- addDelegate / revokeDelegate"]
+    RR["RecordRegistry\n- anchorRecord(recId, patId, type, hash, prev, v, ref, authId)\n- verifyRecord(recId, v, hash)"]
+    CM["ConsentManager\n- grantConsentWithSig(patId, granteeId, mask, exp, purpose, sig)\n- revokeConsent(patId, granteeId)\n- checkConsent(patId, granteeId, scope)\n- emergencyAccess(patId, justificationHash)"]
+    AA["AccessAudit\n- anchorAuditBatch(merkleRoot, fromSeq, toSeq, count)\n- verifyLogInclusion(batchId, leaf, proof)"]
+  end
+
+  Relayer --> IR
+  Relayer --> PR
+  Relayer --> PatR
+  Relayer --> RR
+  Relayer --> CM
+  Relayer --> AA
+
+  PatR -->|createIdentity| IR
+  CM -->|isWalletOf| IR
+  CM -->|isDelegateOf| PatR
+  RR -->|isVerifiedProvider| PR
+  RR -->|isRegisteredPatient| PatR

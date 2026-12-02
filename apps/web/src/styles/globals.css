@@ -1,0 +1,217 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --vl-bg: #f6f8fa;
+    --vl-surface: #ffffff;
+    --vl-surface-subtle: #f1f5f9;
+    --vl-border: #e2e8f0;
+    --vl-text: #0f172a;
+    --vl-muted: #475569;
+
+    --vl-primary: #0e7c86;
+    --vl-primary-hover: #0a6770;
+    --vl-primary-soft: #e6f4f5;
+
+    --vl-chain: #4f46e5;
+    --vl-chain-soft: #eef2ff;
+
+    /* WCAG 2.2 AA (>= 4.5:1 text contrast on white & soft badge surfaces) */
+    --vl-success: #15803d;
+    --vl-success-soft: #dcfce7;
+    --vl-warning: #b45309;
+    --vl-warning-soft: #fef3c7;
+    --vl-danger: #dc2626;
+    --vl-danger-soft: #fee2e2;
+    --vl-info: #1d4ed8;
+    --vl-info-soft: #dbeafe;
+  }
+
+  .dark {
+    --vl-bg: #0b1220;
+    --vl-surface: #111a2c;
+    --vl-surface-subtle: #18243a;
+    --vl-border: #22304a;
+    --vl-text: #e6edf7;
+    --vl-muted: #94a3b8;
+
+    --vl-primary: #22b8c6;
+    --vl-primary-hover: #1496a2;
+    --vl-primary-soft: rgba(14, 124, 134, 0.25);
+
+    --vl-chain: #818cf8;
+    --vl-chain-soft: rgba(79, 70, 229, 0.25);
+
+    --vl-success: #4ade80;
+    --vl-success-soft: rgba(22, 163, 74, 0.22);
+    --vl-warning: #fbbf24;
+    --vl-warning-soft: rgba(217, 119, 6, 0.22);
+    --vl-danger: #f87171;
+    --vl-danger-soft: rgba(220, 38, 38, 0.24);
+    --vl-info: #60a5fa;
+    --vl-info-soft: rgba(37, 99, 235, 0.22);
+  }
+
+  * {
+    border-color: var(--vl-border);
+  }
+
+  html {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--vl-text);
+    background-color: var(--vl-bg);
+    overflow-x: clip;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    overflow-x: clip;
+  }
+
+  .public-surface {
+    font-size: 16px;
+    line-height: 1.5;
+  }
+
+  /* WCAG 2.2 AA visible focus rings */
+  :focus-visible {
+    outline: 2px solid var(--vl-primary);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Mobile >= 40px touch targets & sticky mobile action bars for long forms */
+@media (max-width: 639px) {
+  .vl-touch-target {
+    min-height: 40px;
+    min-width: 40px;
+  }
+
+  .vl-sticky-mobile-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    margin-inline: -16px;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    background-color: var(--vl-surface);
+    border-top: 1px solid var(--vl-border);
+    box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.08);
+  }
+}
+
+/* ============================================================================
+   Print Stylesheets (Health Card, Prescriptions, Lab Reports, Certificates,
+   and Patient Summary)
+   ============================================================================ */
+@media print {
+  @page {
+    margin: 12mm;
+    size: A4 portrait;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    font-size: 11pt !important;
+    line-height: 1.4 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .no-print,
+  aside,
+  header[role='banner'],
+  nav,
+  button.no-print,
+  [aria-live='polite'].fixed {
+    display: none !important;
+  }
+
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+  }
+
+  .shadow-card,
+  .shadow-subtle,
+  .shadow-popover {
+    box-shadow: none !important;
+  }
+
+  table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr,
+  .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* Wallet-sized ISO/IEC 7810 ID-1 Emergency & Health ID Card (85.6mm x 54mm) */
+  .print-health-card {
+    width: 85.6mm !important;
+    min-height: 54mm !important;
+    max-width: 85.6mm !important;
+    padding: 4mm !important;
+    border: 1.5pt solid #0e7c86 !important;
+    border-radius: 3mm !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* Formal Prescription Slip */
+  .print-prescription {
+    border: 1pt solid #0f172a !important;
+    padding: 8mm !important;
+    background: #ffffff !important;
+    break-inside: avoid;
+  }
+
+  /* Clinical Laboratory Report */
+  .print-lab-report {
+    border: 1pt solid #cbd5e1 !important;
+    padding: 6mm !important;
+    background: #ffffff !important;
+  }
+
+  /* Medical / Immunization Certificate */
+  .print-certificate {
+    border: 2pt double #0e7c86 !important;
+    padding: 10mm !important;
+    background: #ffffff !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* Longitudinal Patient Summary */
+  .print-patient-summary {
+    max-width: 100% !important;
+    background: #ffffff !important;
+  }
+}

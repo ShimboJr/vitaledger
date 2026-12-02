@@ -1,0 +1,53 @@
+# ==============================================================================
+# VitaLedger Local Full-Stack Compose
+# Database: Supabase PostgreSQL ONLY (configured in apps/api/.env via DATABASE_URL / DIRECT_URL).
+# Local Docker Postgres is intentionally omitted per architecture policy.
+# ==============================================================================
+services:
+  hardhat:
+    image: node:22-alpine
+    container_name: vitaledger-chain
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+    command: sh -c "corepack enable && pnpm --filter @vitaledger/contracts node --hostname 0.0.0.0"
+    ports:
+      - '8545:8545'
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- --post-data="{\"jsonrpc\":\"2.0\",\"method\":\"eth_blockNumber\",\"params\":[],\"id\":1}" --header="Content-Type: application/json" http://127.0.0.1:8545 || exit 1']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: vitaledger-api
+    env_file:
+      - apps/api/.env
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      RPC_URL: http://hardhat:8545
+      APP_ORIGIN: http://localhost:8080
+      CORS_ORIGINS: http://localhost:8080,http://localhost:5173
+    depends_on:
+      hardhat:
+        condition: service_healthy
+    ports:
+      - '4000:4000'
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        VITE_API_URL: /api/v1
+        VITE_FEATURE_EXTERNAL_WALLETS: ${VITE_FEATURE_EXTERNAL_WALLETS:-false}
+        VITE_CHAIN_ID: ${CHAIN_ID:-31337}
+    container_name: vitaledger-web
+    depends_on:
+      - api
+    ports:
+      - '8080:80'

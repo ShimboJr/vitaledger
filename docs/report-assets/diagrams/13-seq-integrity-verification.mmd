@@ -1,0 +1,28 @@
+sequenceDiagram
+  autonumber
+  actor Verifier as Patient / Doctor / Auditor / Nightly Job
+  participant API as RecordService.verifyClinicalRecordIntegrity
+  participant DB as Supabase PostgreSQL
+  participant Crypto as AES-256-GCM + Keccak-256
+  participant RR as RecordRegistry (EVM)
+
+  Verifier->>API: GET /api/v1/records/:id/verify (or nightly runIntegrityScan)
+  API->>DB: Load ClinicalRecord (ciphertext, iv, authTag, contentHash, chainRecordId, version)
+  API->>Crypto: Attempt AES-256-GCM decryption using patient DEK
+  alt GCM AuthTag Fails (Ciphertext Mutated in DB)
+    Crypto-->>API: Decryption / authentication error
+    API->>DB: Insert CRITICAL TamperAlert & notify Auditors
+    API-->>Verifier: { status: TAMPERED, details: GCM_AUTH_FAILED }
+  else Decryption Succeeds
+    Crypto-->>API: { payload, salt }
+    API->>Crypto: recomputedHash = keccak256(canonicalJson(payload) || salt)
+    API->>RR: verifyRecord(chainRecordId, version, recomputedHash)
+    alt On-Chain Hash Matches
+      RR-->>API: true
+      API-->>Verifier: { status: VERIFIED, onChainMatch: true, txHash }
+    else On-Chain Hash Mismatch
+      RR-->>API: false
+      API->>DB: Insert CRITICAL TamperAlert & notify Auditors
+      API-->>Verifier: { status: TAMPERED, onChainMatch: false }
+    end
+  end

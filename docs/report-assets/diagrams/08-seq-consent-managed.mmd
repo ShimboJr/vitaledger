@@ -1,0 +1,22 @@
+sequenceDiagram
+  autonumber
+  actor Patient
+  participant Web as Patient Portal
+  participant API as ConsentService
+  participant Vault as ManagedSigner + KeyVault
+  participant CM as ConsentManager (EVM)
+  participant DB as Supabase PostgreSQL
+
+  Patient->>Web: Choose Practitioner/Facility, Scopes, Expiry & confirm MFA OTP
+  Web->>API: POST /api/v1/auth/mfa/verify { code }
+  API-->>Web: Step-up MFA recorded on session (5 min TTL)
+  Web->>API: POST /api/v1/consents { granteeIdentityId, scopeMask, purpose, signingMode: MANAGED }
+  API->>CM: Read current nonces(patientIdentityId)
+  API->>Vault: Unwrap patient SYSTEM_MANAGED private key into memory
+  Vault->>Vault: Sign EIP-712 GrantConsent typed data and zero private key buffer
+  Vault-->>API: { signature, signerAddress }
+  API->>CM: Relayer submits grantConsentWithSig(..., signerAddress, signature)
+  CM->>CM: Verify ECDSA signature & IdentityRegistry.isWalletOf(patientIdentityId, signerAddress)
+  CM-->>API: ConsentGranted event (txHash)
+  API->>DB: Upsert ConsentCache (txHash, grantedBySigner) + record AccessLog
+  API-->>Web: 201 Created { consent, txHash }

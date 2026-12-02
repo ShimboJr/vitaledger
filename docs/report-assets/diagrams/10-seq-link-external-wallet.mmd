@@ -1,0 +1,24 @@
+sequenceDiagram
+  autonumber
+  actor User as Patient / Practitioner
+  participant Web as Wallets UI (Flag ON)
+  participant Ext as External Wallet
+  participant API as WalletService
+  participant DB as Supabase PostgreSQL
+  participant IR as IdentityRegistry (EVM)
+
+  User->>Web: Click "Link External Wallet" & pass Step-up MFA
+  Web->>Ext: eth_requestAccounts -> address
+  Web->>API: POST /api/v1/wallets/link/challenge { address, chainId }
+  API->>API: Verify FEATURE_EXTERNAL_WALLETS=true, max 5 wallets, address unused
+  API->>DB: Create single-use WalletLinkChallenge (nonce, 10m TTL)
+  API-->>Web: { challengeId, siweMessage, eip712: LinkWallet }
+  Web->>Ext: personal_sign(siweMessage) & eth_signTypedData_v4(LinkWallet)
+  Ext-->>Web: { siweSignature, eip712Signature }
+  Web->>API: POST /api/v1/wallets/link/verify { challengeId, address, siweSignature, eip712Signature, deadline }
+  API->>API: Verify SIWE address match, nonce unused, EIP-712 recovery
+  API->>IR: Relayer submits linkWalletByRelayer(identityId, address, deadline, eip712Signature)
+  IR->>IR: Verify signature & add address to identityId wallet set
+  IR-->>API: WalletLinked event (txHash)
+  API->>DB: Insert Wallet (type: EXTERNAL, status: ACTIVE, linkTxHash) + AccessLog
+  API-->>Web: 201 Created { wallet }

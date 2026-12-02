@@ -1,0 +1,9 @@
+stateDiagram-v2
+  [*] --> ORDERED : Doctor creates LabOrder (LOINC code)
+  ORDERED --> CANCELLED : Cancelled prior to collection
+  ORDERED --> SAMPLE_COLLECTED : Specimen barcode logged
+  SAMPLE_COLLECTED --> IN_PROGRESS : Lab Scientist begins analysis
+  IN_PROGRESS --> VERIFIED : Second Lab Scientist dual-verifies critical/abnormal result
+  IN_PROGRESS --> COMPLETED : Routine result entered, encrypted & anchored
+  VERIFIED --> COMPLETED : Critical result published + urgent clinician alert
+  COMPLETED --> [*]

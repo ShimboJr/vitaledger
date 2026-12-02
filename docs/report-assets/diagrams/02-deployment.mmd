@@ -1,0 +1,28 @@
+flowchart LR
+  subgraph Edge["Client & CDN Edge"]
+    Browser["User Browsers (Desktop & Mobile)"]
+    CDN["Static SPA Host\n(Vercel / Netlify / Nginx Docker)"]
+  end
+
+  subgraph Compute["Backend Compute Tier"]
+    API["VitaLedger API Container\n(Render / Railway / Fly.io / Docker)\nExpress + Socket.IO + Cron Workers"]
+    Relayer["Funded Relayer Signer\n(ENV RELAYER_PRIVATE_KEY)"]
+  end
+
+  subgraph ManagedData["Managed Cloud Data (Supabase)"]
+    SupaDB[("Supabase PostgreSQL\nPgBouncer Pooler :6543\nDirect Migrations :5432")]
+    SupaStore[("Supabase Storage Bucket\n(Encrypted Documents)")]
+  end
+
+  subgraph Blockchain["EVM Blockchain Network"]
+    RPC["Hardhat Local Node (:8545)\nor Public Testnet (Sepolia / Polygon Amoy)"]
+    Contracts["6 VitaLedger Smart Contracts"]
+  end
+
+  Browser -->|HTTPS| CDN
+  Browser -->|HTTPS / WSS| API
+  API --> Relayer
+  API -->|TLS SQL| SupaDB
+  API -->|HTTPS| SupaStore
+  Relayer -->|JSON-RPC| RPC
+  RPC --> Contracts
