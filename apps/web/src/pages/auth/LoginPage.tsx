@@ -174,12 +174,20 @@ export function LoginPage() {
                 {t('common.signIn')}
               </Button>
 
-              <p className="text-center text-[13px] text-muted">
-                New patient?{' '}
-                <Link to="/register" className="font-medium text-primary hover:underline">
-                  {t('common.register')}
-                </Link>
-              </p>
+              <div className="space-y-1.5 text-center text-[13px] text-muted">
+                <p>
+                  New patient?{' '}
+                  <Link to="/register" className="font-medium text-primary hover:underline">
+                    {t('common.register')}
+                  </Link>
+                </p>
+                <p>
+                  Invited as clinical or admin staff?{' '}
+                  <Link to="/accept-invite" className="font-medium text-primary hover:underline">
+                    Accept invitation
+                  </Link>
+                </p>
+              </div>
             </form>
           ) : (
             <form

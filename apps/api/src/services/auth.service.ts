@@ -3,9 +3,6 @@ import argon2 from 'argon2';
 import jwt, { type SignOptions } from 'jsonwebtoken';
 import { authenticator } from 'otplib';
 import QRCode from 'qrcode';
-
-// Allow +/- 1 TOTP step (30s) per RFC 6238 for network latency and clock drift
-authenticator.options = { window: 1 };
 import { CLINICAL_ROLES, Role } from '@vitaledger/shared';
 import type { Regulator, Sex } from '@prisma/client';
 import { ProviderStatus, UserStatus, VerificationTokenType } from '@prisma/client';
@@ -30,6 +27,48 @@ import {
 } from './crypto.service.js';
 import { registerPatientProfile } from './patient.service.js';
 import { provisionManagedWallet } from './wallet.service.js';
+
+// Allow +/- 1 TOTP step (30s) per RFC 6238 for network latency and clock drift
+authenticator.options = { window: 1 };
+
+function buildAppUrl(routePath: string, query?: Record<string, string>): string {
+  const base = env.APP_ORIGIN.replace(/\/+$/, '');
+  const normalizedPath = routePath.startsWith('/') ? routePath : `/${routePath}`;
+  if (!query) return `${base}${normalizedPath}`;
+  const qs = new URLSearchParams(query).toString();
+  return `${base}${normalizedPath}?${qs}`;
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function renderActionEmailHtml(params: {
+  heading: string;
+  body: string;
+  ctaLabel: string;
+  ctaUrl: string;
+  token: string;
+  footer?: string;
+}): string {
+  return [
+    '<div style="font-family:Inter,Segoe UI,Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#0f172a;line-height:1.5">',
+    `<h2 style="margin:0 0 12px;font-size:20px;color:#0f172a">${escapeHtml(params.heading)}</h2>`,
+    `<p style="margin:0 0 20px;font-size:14px;color:#334155">${escapeHtml(params.body)}</p>`,
+    `<p style="margin:0 0 20px"><a href="${escapeHtml(params.ctaUrl)}" style="display:inline-block;background:#0d9488;color:#ffffff;text-decoration:none;font-weight:600;font-size:14px;padding:10px 18px;border-radius:8px">${escapeHtml(params.ctaLabel)}</a></p>`,
+    `<p style="margin:0 0 12px;font-size:12px;color:#475569">Or copy and paste this link into your browser:<br/><a href="${escapeHtml(params.ctaUrl)}" style="color:#0d9488;word-break:break-all">${escapeHtml(params.ctaUrl)}</a></p>`,
+    `<p style="margin:0 0 12px;font-size:12px;color:#475569">Manual token: <code style="background:#f1f5f9;padding:2px 6px;border-radius:4px;font-family:monospace">${escapeHtml(params.token)}</code></p>`,
+    params.footer
+      ? `<p style="margin:16px 0 0;font-size:12px;color:#64748b">${escapeHtml(params.footer)}</p>`
+      : '',
+    '</div>',
+  ].join('');
+}
 
 const COMMON_PASSWORDS = new Set([
   'password',
@@ -261,10 +300,19 @@ export async function registerPatientSelf(params: {
     },
   });
 
+  const verifyUrl = buildAppUrl('/verify-email', { token: rawToken });
   await sendMail({
     to: emailLower,
     subject: 'Verify your VitaLedger account',
-    text: `Your VitaLedger Health ID is ${patient.healthId}. Verify your email with token: ${rawToken}`,
+    text: `Your VitaLedger Health ID is ${patient.healthId}.\n\nVerify your email: ${verifyUrl}\n\nVerify your email with token: ${rawToken}`,
+    html: renderActionEmailHtml({
+      heading: 'Verify your VitaLedger account',
+      body: `Welcome to VitaLedger. Your Health ID is ${patient.healthId}. Click below to verify your email address and activate your account.`,
+      ctaLabel: 'Verify Email Address',
+      ctaUrl: verifyUrl,
+      token: rawToken,
+      footer: 'This verification link expires in 24 hours.',
+    }),
   });
 
   return {
@@ -370,10 +418,19 @@ export async function inviteStaffMember(params: {
     },
   });
 
+  const inviteUrl = buildAppUrl('/accept-invite', { token: rawToken });
   await sendMail({
     to: emailLower,
     subject: `VitaLedger Staff Invitation (${facility.name})`,
-    text: `You have been invited as ${params.role} at ${facility.name}. Accept invite token: ${rawToken}`,
+    text: `You have been invited as ${params.role} at ${facility.name}.\n\nAccept your invitation: ${inviteUrl}\n\nAccept invite token: ${rawToken}`,
+    html: renderActionEmailHtml({
+      heading: `You're invited to ${facility.name}`,
+      body: `You have been invited to join VitaLedger as ${params.role} at ${facility.name}. Click below to set your password and activate your staff account.`,
+      ctaLabel: 'Accept Staff Invitation',
+      ctaUrl: inviteUrl,
+      token: rawToken,
+      footer: 'This invitation link expires in 72 hours.',
+    }),
   });
 
   return {
@@ -917,10 +974,19 @@ export async function requestPasswordReset(email: string): Promise<void> {
     },
   });
 
+  const resetUrl = buildAppUrl('/reset-password', { token: rawToken });
   await sendMail({
     to: emailLower,
     subject: 'VitaLedger Password Reset',
-    text: `Reset your password using token: ${rawToken} (valid for 1 hour).`,
+    text: `Reset your VitaLedger password: ${resetUrl}\n\nReset your password using token: ${rawToken} (valid for 1 hour).`,
+    html: renderActionEmailHtml({
+      heading: 'Reset your VitaLedger password',
+      body: 'We received a request to reset your VitaLedger password. Click below to choose a new password.',
+      ctaLabel: 'Reset Password',
+      ctaUrl: resetUrl,
+      token: rawToken,
+      footer: 'This link is valid for 1 hour. If you did not request a reset, you can safely ignore this email.',
+    }),
   });
 }
 
