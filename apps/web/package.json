@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port 5173",
-    "build": "tsc -p tsconfig.json && vite build",
+    "build": "pnpm --filter @vitaledger/shared build && tsc -p tsconfig.json && vite build",
     "preview": "vite preview --port 4173",
     "test": "vitest run",
     "lint": "eslint src"
