@@ -15,6 +15,7 @@ export interface NetworkDeployment {
   chainId: number;
   networkName: string;
   deployedAt: string;
+  deployedBlock?: number;
   deployer: string;
   contracts: ContractAddresses;
 }

@@ -12,5 +12,20 @@
       "ConsentManager": "0xDc64a140Aa3E981100a9becA4E685f962f0cF6C9",
       "AccessAudit": "0x5FC8d32690cc91D4c39d9d3abcBD16989F875707"
     }
+  },
+  "11155111": {
+    "chainId": 11155111,
+    "networkName": "sepolia",
+    "deployedAt": "2026-12-02T08:14:13.364Z",
+    "deployedBlock": 12255563,
+    "deployer": "0x8F136b8902706aD8f333D060FA37316c86967B1C",
+    "contracts": {
+      "IdentityRegistry": "0x24aC0891E98469213b3Eb1dd0D9a4a0B3B030D57",
+      "ProviderRegistry": "0xE00Db73c59b55F2C034bd3D24dC92ae4787b5157",
+      "PatientRegistry": "0x533F6E73307bB434BD08fD73Ea47fE735e056df2",
+      "RecordRegistry": "0x13AB650415180F5E953fAAB917827a7b6EEAAa08",
+      "ConsentManager": "0xa3e00501d9C82A630D2D0930A352EdC746267e74",
+      "AccessAudit": "0xe5978e17b91D70a50e12Ce529B6417154a4Bc40B"
+    }
   }
 }
