@@ -20,7 +20,7 @@ function setRefreshCookie(res: Response, refreshToken: string, expiresAt: Date):
   res.cookie(REFRESH_COOKIE_NAME, refreshToken, {
     httpOnly: true,
     secure: env.cookieSecure,
-    sameSite: 'lax',
+    sameSite: env.cookieSameSite,
     path: '/api/v1/auth',
     expires: expiresAt,
   });
@@ -30,7 +30,7 @@ function clearRefreshCookie(res: Response): void {
   res.clearCookie(REFRESH_COOKIE_NAME, {
     httpOnly: true,
     secure: env.cookieSecure,
-    sameSite: 'lax',
+    sameSite: env.cookieSameSite,
     path: '/api/v1/auth',
   });
 }

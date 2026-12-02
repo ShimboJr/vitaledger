@@ -43,6 +43,7 @@ const envSchema = z.object({
   JWT_ACCESS_EXPIRES_IN: z.string().default('15m'),
   JWT_REFRESH_EXPIRES_IN: z.string().default('7d'),
   COOKIE_SECURE: booleanString.optional(),
+  COOKIE_SAME_SITE: z.enum(['lax', 'strict', 'none']).optional(),
 
   FEATURE_EXTERNAL_WALLETS: booleanString.default(false),
   MAX_WALLETS_PER_IDENTITY: z.coerce.number().int().min(1).max(20).default(5),
@@ -83,6 +84,7 @@ const envSchema = z.object({
 export type AppEnv = z.infer<typeof envSchema> & {
   kekMap: Map<number, Buffer>;
   cookieSecure: boolean;
+  cookieSameSite: 'lax' | 'strict' | 'none';
 };
 
 function parseKekMap(
@@ -126,10 +128,14 @@ export function loadEnv(overrides?: Record<string, string | undefined>): AppEnv 
     }
   }
 
+  const cookieSecure = parsed.COOKIE_SECURE ?? parsed.NODE_ENV === 'production';
+  const cookieSameSite = parsed.COOKIE_SAME_SITE ?? (cookieSecure ? 'none' : 'lax');
+
   return {
     ...parsed,
     kekMap: parseKekMap(parsed.KEK_MASTER_KEY, parsed.KEK_VERSION, parsed.KEK_KEYS_JSON),
-    cookieSecure: parsed.COOKIE_SECURE ?? parsed.NODE_ENV === 'production',
+    cookieSecure: cookieSameSite === 'none' ? true : cookieSecure,
+    cookieSameSite,
   };
 }
 
