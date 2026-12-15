@@ -11,7 +11,13 @@ import {
   validateClinicalPayload,
   type ClinicalRecordType,
 } from '@vitaledger/shared';
-import { AnchorStatus, RecordStatus, WalletStatus } from '@prisma/client';
+import {
+  AnchorStatus,
+  RecordStatus,
+  WalletStatus,
+  type Prisma,
+  type TamperSeverity,
+} from '@prisma/client';
 import { prisma } from '../config/prisma.js';
 import { BadRequestError, ForbiddenError, NotFoundError } from '../errors/AppError.js';
 import { chainService } from './chain.service.js';
@@ -716,6 +722,44 @@ export async function getClinicalRecordHistory(params: {
  * Recomputes salted keccak256 hash from encrypted record content and compares against
  * both DB `contentHash` and on-chain `RecordRegistry`. Returns VERIFIED | TAMPERED | PENDING | NOT_ANCHORED.
  */
+async function upsertOpenTamperAlert(params: {
+  recordId: string;
+  patientId: string;
+  expectedHash: string;
+  actualHash: string;
+  detectedBy: string;
+  severity: TamperSeverity;
+  details: Prisma.InputJsonValue;
+}) {
+  const existing = await prisma.tamperAlert.findFirst({
+    where: { recordId: params.recordId, status: 'OPEN' },
+    select: { id: true },
+  });
+  if (existing) {
+    return prisma.tamperAlert.update({
+      where: { id: existing.id },
+      data: {
+        expectedHash: params.expectedHash,
+        actualHash: params.actualHash,
+        detectedBy: params.detectedBy,
+        severity: params.severity,
+        details: params.details,
+      },
+    });
+  }
+  return prisma.tamperAlert.create({
+    data: {
+      recordId: params.recordId,
+      patientId: params.patientId,
+      expectedHash: params.expectedHash,
+      actualHash: params.actualHash,
+      detectedBy: params.detectedBy,
+      severity: params.severity,
+      details: params.details,
+    },
+  });
+}
+
 export async function verifyClinicalRecordIntegrity(
   recordId: string,
   detectedBy = 'RECORD_VERIFY_ENDPOINT',
@@ -738,16 +782,14 @@ export async function verifyClinicalRecordIntegrity(
     const decrypted = await decryptRecord(record);
     recomputedHash = hashRecord(decrypted.payload, decrypted.salt);
   } catch {
-    await prisma.tamperAlert.create({
-      data: {
-        recordId: record.id,
-        patientId: record.patientId,
-        expectedHash: record.contentHash,
-        actualHash: 'DECRYPTION_AUTH_FAILED',
-        detectedBy,
-        severity: 'CRITICAL',
-        details: { reason: 'AES-GCM decryption or authTag verification failed' },
-      },
+    await upsertOpenTamperAlert({
+      recordId: record.id,
+      patientId: record.patientId,
+      expectedHash: record.contentHash,
+      actualHash: 'DECRYPTION_AUTH_FAILED',
+      detectedBy,
+      severity: 'CRITICAL',
+      details: { reason: 'AES-GCM decryption or authTag verification failed' },
     });
     return {
       recordId: record.id,
@@ -763,16 +805,14 @@ export async function verifyClinicalRecordIntegrity(
   }
 
   if (recomputedHash !== record.contentHash) {
-    await prisma.tamperAlert.create({
-      data: {
-        recordId: record.id,
-        patientId: record.patientId,
-        expectedHash: record.contentHash,
-        actualHash: recomputedHash,
-        detectedBy,
-        severity: 'HIGH',
-        details: { reason: 'Recomputed hash mismatches stored contentHash' },
-      },
+    await upsertOpenTamperAlert({
+      recordId: record.id,
+      patientId: record.patientId,
+      expectedHash: record.contentHash,
+      actualHash: recomputedHash,
+      detectedBy,
+      severity: 'HIGH',
+      details: { reason: 'Recomputed hash mismatches stored contentHash' },
     });
     return {
       recordId: record.id,
@@ -855,16 +895,19 @@ export async function verifyClinicalRecordIntegrity(
     )) as boolean;
 
     if (!onChainMatch) {
-      await prisma.tamperAlert.create({
-        data: {
-          recordId: record.id,
-          patientId: record.patientId,
-          expectedHash: 'ON_CHAIN_MISMATCH',
-          actualHash: recomputedHash,
-          detectedBy,
-          severity: 'CRITICAL',
-          details: { chainRecordId: record.chainRecordId, version: record.version },
-        },
+      await upsertOpenTamperAlert({
+        recordId: record.id,
+        patientId: record.patientId,
+        expectedHash: 'ON_CHAIN_MISMATCH',
+        actualHash: recomputedHash,
+        detectedBy,
+        severity: 'CRITICAL',
+        details: { chainRecordId: record.chainRecordId, version: record.version },
+      });
+    } else {
+      await prisma.tamperAlert.updateMany({
+        where: { recordId: record.id, status: 'OPEN' },
+        data: { status: 'RESOLVED', resolvedAt: new Date() },
       });
     }
 
