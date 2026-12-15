@@ -234,6 +234,7 @@ class ChainService {
       where: {
         status: { in: [ChainJobStatus.PENDING, ChainJobStatus.FAILED] },
         attempts: { lt: prisma.chainJob.fields.maxAttempts },
+        txHash: null,
         nextRunAt: { lte: now },
       },
       orderBy: [{ nextRunAt: 'asc' }, { createdAt: 'asc' }],
@@ -244,16 +245,24 @@ class ChainService {
     let failed = 0;
 
     for (const job of jobs) {
-      if (job.attempts >= job.maxAttempts) {
+      if (job.attempts >= job.maxAttempts || job.txHash) {
+        continue;
+      }
+
+      // Atomically claim the job so overlapping cron/worker runs never double-submit the same job
+      const claimed = await prisma.chainJob.updateMany({
+        where: {
+          id: job.id,
+          status: { in: [ChainJobStatus.PENDING, ChainJobStatus.FAILED] },
+          txHash: null,
+        },
+        data: { status: ChainJobStatus.SUBMITTED },
+      });
+      if (claimed.count === 0) {
         continue;
       }
 
       try {
-        await prisma.chainJob.update({
-          where: { id: job.id },
-          data: { status: ChainJobStatus.SUBMITTED },
-        });
-
         const receipt = await this.withRelayerLock(() =>
           this.executeJobOnChain(job.type as ChainJobType, job.payload as Record<string, unknown>),
         );
@@ -278,8 +287,8 @@ class ChainService {
         const backoffMs = Math.min(2 ** nextAttempts * 5000, 300_000);
         const errorMessage = err instanceof Error ? err.message : 'Unknown chain error';
 
-        await prisma.chainJob.update({
-          where: { id: job.id },
+        await prisma.chainJob.updateMany({
+          where: { id: job.id, txHash: null },
           data: {
             status: ChainJobStatus.FAILED,
             attempts: nextAttempts,

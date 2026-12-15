@@ -455,10 +455,19 @@ adminRouter.post(
   async (req: Request, res: Response) => {
     const job = await prisma.chainJob.findUnique({ where: { id: getParam(req, 'jobId') } });
     if (!job) throw new NotFoundError('Chain job not found');
+    if (job.txHash && job.blockNumber !== null) {
+      const restored = await prisma.chainJob.update({
+        where: { id: job.id },
+        data: { status: ChainJobStatus.CONFIRMED, error: null },
+      });
+      res.status(200).json({ job: restored });
+      return;
+    }
     const updated = await prisma.chainJob.update({
       where: { id: job.id },
       data: {
         status: ChainJobStatus.PENDING,
+        attempts: 0,
         nextRunAt: new Date(),
         error: null,
       },
