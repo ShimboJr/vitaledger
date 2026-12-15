@@ -302,9 +302,11 @@ export function requireConsent(scope: number, resolvePatientId: (req: Request) =
         return;
       }
 
-      // Check on-chain consent first; fall back gracefully to ConsentCache if node is down
+      // Check on-chain consent first; fall back to un-revoked pending/seeded ConsentCache (txHash: null)
+      // or full ConsentCache when chain RPC is unreachable. On-chain revocations of anchored consents remain strictly authoritative.
       const granteeIds = [practitioner.identityId, practitioner.facility.identityId];
       const contracts = chainService.getContracts(chainService.getProvider());
+      let chainResponded = false;
       if (contracts) {
         try {
           const allowedOnChain = (await contracts.consentManager.getFunction('hasConsent')(
@@ -313,16 +315,12 @@ export function requireConsent(scope: number, resolvePatientId: (req: Request) =
             practitioner.facility.identityId,
             scope,
           )) as boolean;
+          chainResponded = true;
           if (allowedOnChain) {
             next();
             return;
           }
-          throw new ForbiddenError(
-            `Patient consent required for scope ${String(scope)}`,
-            'CONSENT_REQUIRED',
-          );
-        } catch (err: unknown) {
-          if (err instanceof ForbiddenError) throw err;
+        } catch {
           // Graceful degradation: fall back to ConsentCache when chain RPC is unreachable
         }
       }
@@ -333,6 +331,7 @@ export function requireConsent(scope: number, resolvePatientId: (req: Request) =
           granteeIdentityId: { in: granteeIds },
           revokedAt: null,
           expiresAt: { gt: now },
+          ...(chainResponded ? { txHash: null } : {}),
         },
       });
       const hasCachedConsent = cached.some((c) => hasScope(c.scopeMask, scope));
