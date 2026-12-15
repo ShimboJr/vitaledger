@@ -88,9 +88,14 @@ export function StatTile({ label, value, helper, icon, trend, className }: StatT
   return (
     <Card className={cn('p-4', className)}>
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="text-[12px] font-medium uppercase tracking-wide text-muted">{label}</p>
-          <p className="mt-1 text-[24px] font-semibold leading-tight text-text">{value}</p>
+          <p
+            className="mt-1 truncate text-[24px] font-semibold leading-tight text-text"
+            title={typeof value === 'string' || typeof value === 'number' ? String(value) : undefined}
+          >
+            {value}
+          </p>
           {trend ? (
             <p
               className={cn(

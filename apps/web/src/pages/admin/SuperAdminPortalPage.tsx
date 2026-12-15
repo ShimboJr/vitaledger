@@ -54,6 +54,13 @@ import {
 import { formatLocalDate } from '@/i18n';
 import { toast } from '@/stores/toast.store';
 
+function formatEthBalance(raw: string | null | undefined): string {
+  if (!raw) return '—';
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed)) return `${raw} ETH`;
+  return `${parsed.toFixed(4)} ETH`;
+}
+
 export function SuperAdminPortalPage() {
   const qc = useQueryClient();
   const facilitiesQuery = useAdminFacilities();
@@ -284,7 +291,7 @@ export function SuperAdminPortalPage() {
             <span className="flex items-center gap-2 font-semibold">
               <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>
-                Relayer wallet balance is low ({sysInfo.chain.relayerBalanceEth ?? '0'} ETH). Top up immediately to keep gasless anchoring operational!
+                Relayer wallet balance is low ({formatEthBalance(sysInfo.chain.relayerBalanceEth)}). Top up immediately to keep gasless anchoring operational!
               </span>
             </span>
             {sysInfo.relayerAddress ? <AddressDisplay address={sysInfo.relayerAddress} /> : null}
@@ -296,7 +303,7 @@ export function SuperAdminPortalPage() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatTile
           label="Relayer Balance"
-          value={sysInfo?.chain.relayerBalanceEth ? `${sysInfo.chain.relayerBalanceEth} ETH` : '—'}
+          value={formatEthBalance(sysInfo?.chain.relayerBalanceEth)}
           helper={sysInfo?.chain.connected ? `Chain ${String(sysInfo.chain.chainId)} · #${String(sysInfo.chain.blockNumber ?? 0)}` : 'Chain offline'}
           icon={<Wallet className="h-4 w-4" aria-hidden="true" />}
         />
@@ -662,9 +669,14 @@ export function SuperAdminPortalPage() {
             <EmptyState title="No chain jobs in this filter" />
           ) : (
             jobs.map((j) => (
-              <Card key={j.id} className={j.status === 'FAILED' ? 'border-danger/50' : undefined}>
-                <CardContent className="flex flex-wrap items-center justify-between gap-2 pt-4 text-[13px]">
-                  <div className="space-y-0.5">
+              <Card
+                key={j.id}
+                className={
+                  j.status === 'FAILED' ? 'overflow-hidden border-danger/50' : 'overflow-hidden'
+                }
+              >
+                <CardContent className="flex flex-wrap items-start justify-between gap-3 pt-4 text-[13px]">
+                  <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono font-semibold text-text">{j.type}</span>
                       <Badge
@@ -680,10 +692,14 @@ export function SuperAdminPortalPage() {
                       </Badge>
                       <span className="text-[12px] text-muted">Attempts: {j.attempts}</span>
                     </div>
-                    {j.error ? <p className="text-[12px] text-danger">{j.error}</p> : null}
+                    {j.error ? (
+                      <p className="break-all rounded-control bg-danger-soft/40 p-2 font-mono text-[11px] leading-relaxed text-danger">
+                        {j.error}
+                      </p>
+                    ) : null}
                     <p className="text-[11px] text-muted">{formatLocalDate(j.createdAt)}</p>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex shrink-0 items-center gap-2">
                     <TxLink txHash={j.txHash} />
                     {j.status === 'FAILED' ? (
                       <Button
