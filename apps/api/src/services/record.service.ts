@@ -913,15 +913,24 @@ export async function runIntegrityScan(limit = 100, detectedBy = 'INTEGRITY_SCAN
   let pendingOrSkipped = 0;
   const tamperedRecordIds: string[] = [];
 
-  for (const r of records) {
-    const result = await verifyClinicalRecordIntegrity(r.id, detectedBy);
-    if (result.status === 'VERIFIED') {
-      verified += 1;
-    } else if (result.status === 'TAMPERED') {
-      tampered += 1;
-      tamperedRecordIds.push(r.id);
-    } else {
-      pendingOrSkipped += 1;
+  const batchSize = 5;
+  for (let i = 0; i < records.length; i += batchSize) {
+    const batch = records.slice(i, i + batchSize);
+    const results = await Promise.all(
+      batch.map((r) => verifyClinicalRecordIntegrity(r.id, detectedBy)),
+    );
+    for (let j = 0; j < results.length; j += 1) {
+      const result = results[j];
+      const rec = batch[j];
+      if (!result || !rec) continue;
+      if (result.status === 'VERIFIED') {
+        verified += 1;
+      } else if (result.status === 'TAMPERED') {
+        tampered += 1;
+        tamperedRecordIds.push(rec.id);
+      } else {
+        pendingOrSkipped += 1;
+      }
     }
   }
 

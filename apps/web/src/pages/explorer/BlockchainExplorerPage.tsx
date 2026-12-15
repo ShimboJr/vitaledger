@@ -5,6 +5,7 @@ import {
   Activity,
   Blocks,
   Cpu,
+  ExternalLink,
   FileSearch,
   Radio,
   Search,
@@ -229,31 +230,69 @@ export function BlockchainExplorerPage() {
               <CardDescription>Decode contract events for any transaction hash</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
-              <div className="flex flex-wrap gap-2">
+              <form
+                className="flex flex-wrap gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const trimmed = txInput.trim();
+                  if (!trimmed.startsWith('0x')) return;
+                  if (trimmed === activeTxHash) {
+                    void txQuery.refetch();
+                  } else {
+                    setActiveTxHash(trimmed);
+                  }
+                }}
+              >
                 <Input
                   value={txInput}
                   onChange={(e) => {
                     setTxInput(e.target.value);
                   }}
-                  placeholder="Enter 0x transaction hash..."
+                  placeholder="Enter 0x transaction hash (from Anchored Records or Audit Batches)..."
                   className="flex-1 font-mono text-[12px]"
                 />
                 <Button
+                  type="submit"
                   disabled={!txInput.trim().startsWith('0x')}
-                  onClick={() => {
-                    setActiveTxHash(txInput.trim());
-                  }}
+                  loading={txQuery.isFetching}
                 >
                   Inspect Tx
                 </Button>
-              </div>
+              </form>
+              {txQuery.isFetching ? <Skeleton className="h-24 w-full" /> : null}
+              {txQuery.isError ? (
+                <div
+                  role="alert"
+                  className="rounded-control border border-danger/30 bg-danger-soft/50 p-3 text-[12px] text-danger"
+                >
+                  <p className="font-semibold">{mapApiError(txQuery.error).message}</p>
+                  <p className="mt-1 text-muted">
+                    Make sure you pasted a transaction hash (not a block hash from Latest Blocks).
+                    You can copy real transaction hashes from the Anchored Records or Audit Batches
+                    tabs.
+                  </p>
+                </div>
+              ) : null}
               {txQuery.data ? (
                 <div className="rounded-card border border-border bg-surface-subtle/50 p-3.5 space-y-2 text-[12px]">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <HashDisplay hash={txQuery.data.hash} label="Tx" />
-                    <Badge variant={txQuery.data.status === 'CONFIRMED' ? 'success' : 'danger'}>
-                      {txQuery.data.status} · Block #{txQuery.data.blockNumber ?? '—'}
-                    </Badge>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant={txQuery.data.status === 'CONFIRMED' ? 'success' : 'danger'}>
+                        {txQuery.data.status} · Block #{txQuery.data.blockNumber ?? '—'}
+                      </Badge>
+                      {net?.chainId === 11155111 ? (
+                        <a
+                          href={`https://sepolia.etherscan.io/tx/${txQuery.data.hash}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 font-medium text-chain hover:underline"
+                        >
+                          <span>Sepolia Etherscan</span>
+                          <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                        </a>
+                      ) : null}
+                    </div>
                   </div>
                   <div className="flex flex-wrap gap-3 text-muted">
                     <span>From: <AddressDisplay address={txQuery.data.from} /></span>

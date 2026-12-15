@@ -66,7 +66,7 @@ export async function queryAllAccessLogs(filters: {
     orderBy: { seq: 'desc' },
     take: Math.min(filters.limit ?? 100, 500),
     include: {
-      actor: { select: { id: true, email: true, role: true } },
+      actor: { select: { id: true, firstName: true, lastName: true, email: true, role: true } },
       merkleBatch: { select: { id: true, merkleRoot: true, txHash: true, status: true } },
     },
   });

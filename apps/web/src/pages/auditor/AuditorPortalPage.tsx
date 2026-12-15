@@ -53,6 +53,9 @@ export function AuditorPortalPage() {
   const anomaliesQuery = useWalletAnomalies();
   const tamperQuery = useTamperAlerts();
 
+  // Active console tab (controlled so "Verify Proof" jumps straight to the Merkle Verifier)
+  const [activeTab, setActiveTab] = React.useState('explorer');
+
   // Audit Explorer filters
   const [actionFilter, setActionFilter] = React.useState('');
   const [outcomeFilter, setOutcomeFilter] = React.useState('');
@@ -152,7 +155,7 @@ export function AuditorPortalPage() {
         verified: number;
         tampered: number;
         pending: number;
-      }>('/admin/integrity-scan');
+      }>('/admin/integrity-scan', undefined, { timeout: 60_000 });
       return res.data;
     },
     onSuccess: (summary) => {
@@ -175,12 +178,24 @@ export function AuditorPortalPage() {
     },
   });
 
+  const formatActorLabel = (actor?: {
+    firstName?: string | null;
+    lastName?: string | null;
+    email?: string | null;
+    role?: string | null;
+  } | null) => {
+    if (!actor) return 'System';
+    const fullName = [actor.firstName, actor.lastName].filter(Boolean).join(' ').trim();
+    const display = fullName || actor.email || 'Unknown user';
+    return actor.role ? `${display} (${actor.role})` : display;
+  };
+
   const filteredLogs = React.useMemo(() => {
     const q = searchFilter.trim().toLowerCase();
     return (logsQuery.data ?? []).filter((l) => {
       if (dateFrom && l.createdAt.slice(0, 10) < dateFrom) return false;
       if (!q) return true;
-      const actor = l.actor ? `${l.actor.firstName} ${l.actor.lastName} ${l.actor.role}`.toLowerCase() : '';
+      const actor = formatActorLabel(l.actor).toLowerCase();
       return (
         actor.includes(q) ||
         l.action.toLowerCase().includes(q) ||
@@ -196,7 +211,9 @@ export function AuditorPortalPage() {
     const rows = filteredLogs.map((l) => [
       String(l.seq),
       l.createdAt,
-      l.actor ? `${l.actor.firstName} ${l.actor.lastName}` : 'System',
+      l.actor
+        ? [l.actor.firstName, l.actor.lastName].filter(Boolean).join(' ').trim() || l.actor.email
+        : 'System',
       l.actor?.role ?? 'SYSTEM',
       l.patientId ? l.patientId.slice(0, 8) : '',
       l.action,
@@ -319,7 +336,7 @@ export function AuditorPortalPage() {
         />
       </div>
 
-      <Tabs defaultValue="explorer">
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList className="flex w-full flex-wrap justify-start gap-1">
           <TabsTrigger value="explorer">Audit Explorer</TabsTrigger>
           <TabsTrigger value="merkle">Merkle Proof Verifier</TabsTrigger>
@@ -419,7 +436,7 @@ export function AuditorPortalPage() {
                         </Badge>
                       </div>
                       <p className="text-[12px] text-muted">
-                        Actor: {l.actor ? `${l.actor.firstName} ${l.actor.lastName} (${l.actor.role})` : 'System'}
+                        Actor: {formatActorLabel(l.actor)}
                         {l.patientId ? ` · Patient Pseudonym: ${l.patientId.slice(0, 8)}...` : ''}
                       </p>
                     </div>
@@ -431,6 +448,7 @@ export function AuditorPortalPage() {
                           variant="ghost"
                           onClick={() => {
                             setProofSeq(String(l.seq));
+                            setActiveTab('merkle');
                             proofMutation.mutate(l.seq);
                           }}
                         >
@@ -495,6 +513,8 @@ export function AuditorPortalPage() {
                   Verify Against On-Chain Root
                 </Button>
               </div>
+
+              {proofMutation.isPending ? <Skeleton className="h-28 w-full" /> : null}
 
               {proofMutation.isError ? (
                 <p role="alert" className="text-[13px] text-danger">

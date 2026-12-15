@@ -216,7 +216,7 @@
 - **BLOCKCHAIN EXPLORER** (`src/pages/explorer/BlockchainExplorerPage.tsx`, route `/explorer` & `/portal/explorer/*`): Full mode for `AUDITOR`/`SUPER_ADMIN`/`FACILITY_ADMIN` and limited view for clinical staff; network status + live Socket.IO chain event feed; latest blocks, decoded events & tx inspector; all 6 contract pages (addresses, functions, events); anchored-record search (zero patient identity); **Identity & Wallets page** (search by `identityId` or `0x` address, zero personal data); audit batches with Merkle roots; and 4 Recharts activity charts.
 
 ### 3. Verification
-- Passed **30/30** `@vitaledger/web` Vitest tests including [admin-audit-explorer.test.tsx](file:///c:/Users/HomePC/Documents/SQI/Personal%20Practice/VitaLedger/apps/web/src/pages/admin/__tests__/admin-audit-explorer.test.tsx) proving UI & route-guard Separation of Duties (zero clinical links or chart access for `FACILITY_ADMIN`, `AUDITOR`, and `SUPER_ADMIN`).
+- Passed **30/30** `@vitaledger/web` Vitest tests including [admin-audit-explorer.test.tsx] proving UI & route-guard Separation of Duties (zero clinical links or chart access for `FACILITY_ADMIN`, `AUDITOR`, and `SUPER_ADMIN`).
 - Verified `pnpm build` (all 4 packages, 0 TS errors) and `pnpm lint` (0 errors, 0 warnings across entire monorepo).
 
 ## Prompt 08 — Seed Data, Tests, Demo and Report Assets (Completed)
@@ -275,7 +275,7 @@
 - Added `formatLocalTime()` in `src/i18n/index.ts`, unified all 16 raw `.toLocale*String()` calls across 10 files, verified 100% key parity across `en`/`fr`/`yo`/`ha` (73 keys, 0 missing), and verified 0 physical directional CSS utilities across `apps/web/src`.
 
 ### 4. Audit & Verification
-- Authored [docs/UI_AUDIT.md](file:///c:/Users/HomePC/Documents/SQI/Personal%20Practice/VitaLedger/docs/UI_AUDIT.md) listing every screen, issues found, fixes applied, and a Desktop+Mobile / Light+Dark screenshot checklist.
+- Authored [docs/UI_AUDIT.md] listing every screen, issues found, fixes applied, and a Desktop+Mobile / Light+Dark screenshot checklist.
 - Added `apps/web/src/components/__tests__/ui-polish-a11y.test.tsx`; passed **38/38** `@vitaledger/web` Vitest tests across 8 files, `pnpm --filter @vitaledger/web build` (0 TS errors), and `pnpm lint` (0 errors, 0 warnings).
 
 

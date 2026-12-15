@@ -359,19 +359,35 @@ export async function executeIntegrityScanAndAlert(limit = 100) {
       where: { role: Role.AUDITOR, status: UserStatus.ACTIVE },
       select: { id: true },
     });
-    for (const recordId of summary.tamperedRecordIds) {
-      await Promise.all(
-        auditors.map((a) =>
-          dispatchNotification({
-            userId: a.id,
-            template: 'TAMPER_ALERT',
-            vars: { recordId },
-            channels: ['IN_APP', 'EMAIL'],
-            data: { recordId },
-          }),
-        ),
-      );
-    }
+    const firstRecordId = summary.tamperedRecordIds[0] ?? 'multiple';
+    const label =
+      summary.tampered === 1
+        ? firstRecordId
+        : `${firstRecordId} (+${String(summary.tampered - 1)} more)`;
+
+    // Create IN_APP notifications immediately; dispatch EMAIL asynchronously so slow SMTP/Brevo never stalls the scan HTTP response
+    await Promise.allSettled(
+      auditors.map((a) =>
+        dispatchNotification({
+          userId: a.id,
+          template: 'TAMPER_ALERT',
+          vars: { recordId: label },
+          channels: ['IN_APP'],
+          data: { recordId: firstRecordId, tamperedCount: summary.tampered },
+        }),
+      ),
+    );
+    void Promise.allSettled(
+      auditors.map((a) =>
+        dispatchNotification({
+          userId: a.id,
+          template: 'TAMPER_ALERT',
+          vars: { recordId: label },
+          channels: ['EMAIL'],
+          data: { recordId: firstRecordId, tamperedCount: summary.tampered },
+        }),
+      ),
+    );
   }
   return summary;
 }
