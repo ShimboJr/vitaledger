@@ -16,16 +16,16 @@
   "11155111": {
     "chainId": 11155111,
     "networkName": "sepolia",
-    "deployedAt": "2026-12-02T08:14:13.364Z",
-    "deployedBlock": 12255563,
-    "deployer": "0x8F136b8902706aD8f333D060FA37316c86967B1C",
+    "deployedAt": "2026-12-15T06:51:49.789Z",
+    "deployedBlock": 12341181,
+    "deployer": "0x750b476821cED03B4dfA05ecbC211C1262D50be1",
     "contracts": {
-      "IdentityRegistry": "0x24aC0891E98469213b3Eb1dd0D9a4a0B3B030D57",
-      "ProviderRegistry": "0xE00Db73c59b55F2C034bd3D24dC92ae4787b5157",
-      "PatientRegistry": "0x533F6E73307bB434BD08fD73Ea47fE735e056df2",
-      "RecordRegistry": "0x13AB650415180F5E953fAAB917827a7b6EEAAa08",
-      "ConsentManager": "0xa3e00501d9C82A630D2D0930A352EdC746267e74",
-      "AccessAudit": "0xe5978e17b91D70a50e12Ce529B6417154a4Bc40B"
+      "IdentityRegistry": "0x94cd0dC036Dc37417ebA831A4950f66330a7CDBE",
+      "ProviderRegistry": "0x09D5999E8C7a57b6244aCbd68E1f39e1Aba419D9",
+      "PatientRegistry": "0x0623624B884DA4902c8D1534CfD34cDA035BB7fC",
+      "RecordRegistry": "0xD7f2C1a292E303797b5eECbed83105D6A1437240",
+      "ConsentManager": "0x197cb89a61B2241D295964A36A43E5DDf6Fe061D",
+      "AccessAudit": "0x82C9F046A4B62947e27C7aFAD30fcE30df68fAE1"
     }
   }
 }
