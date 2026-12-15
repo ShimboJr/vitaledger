@@ -307,6 +307,86 @@ class ChainService {
     return { processed: jobs.length, confirmed, failed };
   }
 
+  /**
+   * Ensures a patient's identity exists on the active chain's IdentityRegistry/PatientRegistry.
+   * Self-heals seeded or pre-migration patients when contracts are freshly deployed to a new network (e.g. Sepolia).
+   */
+  private async ensurePatientOnChain(
+    contracts: NonNullable<ReturnType<ChainService['getContracts']>>,
+    patientIdentityId: string,
+    preferredWallet?: string,
+  ): Promise<void> {
+    const isActive = (await contracts.identityRegistry.getFunction('isActiveIdentity')(
+      patientIdentityId,
+    )) as boolean;
+    if (isActive) return;
+
+    const dbWallet = await prisma.wallet.findFirst({
+      where: { identityId: patientIdentityId, status: WalletStatus.ACTIVE },
+      orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
+      select: { address: true },
+    });
+    const initialWallet = preferredWallet || dbWallet?.address;
+    if (!initialWallet) return;
+
+    const alreadyRegistered = (await contracts.patientRegistry.getFunction('isRegisteredPatient')(
+      patientIdentityId,
+    )) as boolean;
+    if (!alreadyRegistered) {
+      await callContractTx(contracts.patientRegistry, 'registerPatient', [
+        patientIdentityId,
+        initialWallet,
+      ]);
+      logger.info(
+        { patientIdentityId, initialWallet },
+        'Auto-registered existing patient identity on active chain',
+      );
+    }
+  }
+
+  /**
+   * Ensures an active verified practitioner exists on the active chain's ProviderRegistry
+   * before anchoring records signed by them.
+   */
+  private async ensureProviderOnChain(
+    contracts: NonNullable<ReturnType<ChainService['getContracts']>>,
+    providerIdentityId: string,
+  ): Promise<void> {
+    const isActive = (await contracts.providerRegistry.getFunction('isActiveProvider')(
+      providerIdentityId,
+    )) as boolean;
+    if (isActive) return;
+
+    const practitioner = await prisma.practitioner.findUnique({
+      where: { identityId: providerIdentityId },
+      include: {
+        facility: { select: { identityId: true } },
+        user: { select: { role: true } },
+      },
+    });
+    if (!practitioner || practitioner.verifiedStatus !== 'ACTIVE') return;
+
+    const licenceHash = ethers.keccak256(
+      ethers.toUtf8Bytes(`${practitioner.regulator}:${practitioner.licenceNumber}`),
+    );
+    const roleType = ethers.keccak256(ethers.toUtf8Bytes(practitioner.user.role));
+    try {
+      await callContractTx(contracts.providerRegistry, 'registerProvider', [
+        providerIdentityId,
+        licenceHash,
+        roleType,
+        practitioner.facility.identityId,
+      ]);
+    } catch {
+      // Provider may already exist in PENDING status; proceed to verifyProvider
+    }
+    await callContractTx(contracts.providerRegistry, 'verifyProvider', [providerIdentityId]);
+    logger.info(
+      { providerIdentityId },
+      'Auto-registered and verified active practitioner on active chain',
+    );
+  }
+
   private async executeJobOnChain(
     type: ChainJobType,
     payload: Record<string, unknown>,
@@ -347,6 +427,7 @@ class ChainService {
           payload.identityId,
         ]);
       case 'WALLET_LINK_BY_RELAYER':
+        await this.ensurePatientOnChain(contracts, String(payload.identityId));
         return callContractTx(contracts.identityRegistry, 'linkWalletByRelayer', [
           payload.identityId,
           payload.newWallet,
@@ -354,6 +435,11 @@ class ChainService {
           payload.signature,
         ]);
       case 'WALLET_UNLINK_BY_RELAYER':
+        await this.ensurePatientOnChain(
+          contracts,
+          String(payload.identityId),
+          typeof payload.signerWallet === 'string' ? payload.signerWallet : undefined,
+        );
         return callContractTx(contracts.identityRegistry, 'unlinkWalletByRelayer', [
           payload.identityId,
           payload.wallet,
@@ -363,11 +449,13 @@ class ChainService {
           payload.signature,
         ]);
       case 'WALLET_SET_PRIMARY':
+        await this.ensurePatientOnChain(contracts, String(payload.identityId));
         return callContractTx(contracts.identityRegistry, 'setPrimaryWallet', [
           payload.identityId,
           payload.wallet,
         ]);
       case 'WALLET_START_RECOVERY':
+        await this.ensurePatientOnChain(contracts, String(payload.identityId));
         return callContractTx(contracts.identityRegistry, 'startRecovery', [
           payload.identityId,
           payload.newWallet,
@@ -375,6 +463,8 @@ class ChainService {
       case 'WALLET_EXECUTE_RECOVERY':
         return callContractTx(contracts.identityRegistry, 'executeRecovery', [payload.identityId]);
       case 'RECORD_ANCHOR':
+        await this.ensurePatientOnChain(contracts, String(payload.patientIdentityId));
+        await this.ensureProviderOnChain(contracts, String(payload.authorIdentityId));
         return callContractTx(contracts.recordRegistry, 'anchorRecord', [
           payload.recordId,
           payload.patientIdentityId,
@@ -386,6 +476,11 @@ class ChainService {
           payload.authorIdentityId,
         ]);
       case 'CONSENT_GRANT_WITH_SIG':
+        await this.ensurePatientOnChain(
+          contracts,
+          String(payload.patientIdentityId),
+          typeof payload.signerWallet === 'string' ? payload.signerWallet : undefined,
+        );
         return callContractTx(contracts.consentManager, 'grantConsentWithSig', [
           payload.patientIdentityId,
           payload.granteeIdentityId,
@@ -427,6 +522,18 @@ class ChainService {
           txHash: receipt.hash,
           signerAddress: existingRecord?.signerAddress ?? this.getRelayerWallet().address,
         },
+      });
+    } else if (
+      type === 'CONSENT_GRANT_WITH_SIG' &&
+      typeof payload.patientIdentityId === 'string' &&
+      typeof payload.granteeIdentityId === 'string'
+    ) {
+      await prisma.consentCache.updateMany({
+        where: {
+          patientIdentityId: payload.patientIdentityId,
+          granteeIdentityId: payload.granteeIdentityId,
+        },
+        data: { txHash: receipt.hash },
       });
     } else if (type === 'AUDIT_BATCH_ANCHOR' && typeof payload.auditBatchId === 'string') {
       await prisma.auditBatch.update({
