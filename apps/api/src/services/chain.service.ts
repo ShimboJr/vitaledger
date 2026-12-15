@@ -233,9 +233,10 @@ class ChainService {
     const jobs = await prisma.chainJob.findMany({
       where: {
         status: { in: [ChainJobStatus.PENDING, ChainJobStatus.FAILED] },
+        attempts: { lt: prisma.chainJob.fields.maxAttempts },
         nextRunAt: { lte: now },
       },
-      orderBy: { createdAt: 'asc' },
+      orderBy: [{ nextRunAt: 'asc' }, { createdAt: 'asc' }],
       take: limit,
     });
 
